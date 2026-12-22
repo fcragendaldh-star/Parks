@@ -1978,6 +1978,33 @@
 
   let submitting = false;
 
+  function generateAppRef(siteObj) {
+    // Unambiguous alphabet (no 0/O or 1/I/L) so references are easy to read aloud.
+    const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    const randomCode = (len) => {
+      const bytes = new Uint8Array(len);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let out = "";
+      for (let i = 0; i < len; i++) out += alphabet[bytes[i] % alphabet.length];
+      return out;
+    };
+
+    if (!siteObj) {
+      return "MCL-GEN-" + randomCode(4);
+    }
+
+    const ward = siteObj.ward != null ? String(siteObj.ward) : "0";
+    const srRaw = siteObj.sr_no != null
+      ? String(siteObj.sr_no)
+      : String(siteObj.id || "").replace(/\D/g, "");
+    const sr = srRaw || "0";
+    return "MCL-W" + ward + "-" + sr + "-" + randomCode(3);
+  }
+
   async function submitToSupabase(payload) {
     if (typeof SUPABASE_URL !== "string" || !SUPABASE_URL.trim() ||
         typeof SUPABASE_ANON_KEY !== "string" || !SUPABASE_ANON_KEY.trim()) {
@@ -2166,10 +2193,8 @@
       scopes.push(cb.value);
     });
 
-    const uniqueSuffix = Date.now().toString(36).toUpperCase() +
-      Math.random().toString(36).substring(2, 6).toUpperCase();
-    const appRef = "MCL/CSR/" + new Date().getFullYear() + "/" +
-      (selectedId || "GEN") + "-" + uniqueSuffix;
+    const siteObj = selectedId ? ALL_SITES.find((s) => s.id === selectedId) : null;
+    const appRef = generateAppRef(siteObj);
 
     // Optional document upload to Supabase Storage before DB insert
     let documentUrl = null;
@@ -2189,7 +2214,6 @@
       els.submitBtnLabel.textContent = "Recording in database…";
     }
 
-    const siteObj = selectedId ? ALL_SITES.find((s) => s.id === selectedId) : null;
     const dbPayload = {
       application_reference: appRef,
       park_id: siteObj ? siteObj.id : null,
