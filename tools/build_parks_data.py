@@ -71,11 +71,8 @@ def read_xlsx_rows(path: str):
 
 def normalize_constituency(raw: str) -> str:
     k = raw.strip().lower()
-    if k == "atam nagar":
+    if k in ("atam nagar", "atam park"):
         return "Atam Nagar"
-    if k == "atam park":
-        # Deliberately kept separate from Atam Nagar
-        return "Atam Park"
     if k in ("central", "ludhiana central"):
         return "Central"
     if k in ("south", "ludhiana south"):
