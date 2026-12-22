@@ -1991,7 +1991,7 @@
         "apikey": SUPABASE_ANON_KEY.trim(),
         "Authorization": "Bearer " + SUPABASE_ANON_KEY.trim(),
         "Content-Type": "application/json",
-        "Prefer": "return=representation"
+        "Prefer": "return=minimal"
       },
       body: JSON.stringify(payload)
     });
@@ -2002,8 +2002,9 @@
       throw new Error("Supabase insert returned status " + res.status);
     }
 
-    const data = await res.json();
-    return Array.isArray(data) ? data[0] : data;
+    // return=minimal responds with 201 Created and an empty body, so anon
+    // does not need SELECT permission on eoi_submissions to submit an EOI.
+    return true;
   }
 
   function renderSubmissionReceipt(data) {

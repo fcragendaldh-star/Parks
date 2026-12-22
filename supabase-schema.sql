@@ -93,16 +93,15 @@ to authenticated
 using (true)
 with check (true);
 
--- ============================================================================
--- OPTIONAL: If you want anonymous portal visitors to read back ONLY their own
--- submission receipt by matching their application_reference (for tracking):
--- ============================================================================
+-- SECURITY: Keep anonymous users INSERT-only on eoi_submissions.
+-- Do NOT grant `for select to anon using (true)`, which would expose every
+-- applicant's personal contact details, proposals, and document URLs.
+-- script.js submits with `Prefer: return=minimal` so INSERT succeeds without
+-- needing an anon SELECT policy.
+-- If receipt lookup is ever added later, expose it via a SECURITY DEFINER RPC
+-- that requires an exact match on application_reference.
 drop policy if exists "Allow applicant to view own receipt by reference" on public.eoi_submissions;
-create policy "Allow applicant to view own receipt by reference"
-on public.eoi_submissions
-for select
-to anon
-using (true);
+drop policy if exists "Allow anon to read own submission" on public.eoi_submissions;
 
 -- ============================================================================
 -- PARK COMPLAINTS & SUGGESTIONS TABLE
