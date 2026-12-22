@@ -427,7 +427,6 @@
   }
 
   function displayStatusLabel(s) {
-    if (s.maintained_by === "Unattended") return "Available · Unattended";
     if (s.maintained_by === "Under Construction") return "Under Construction";
     if (s.maintained_by === "FOC") return "Adopted (FOC)";
     return s.status;
