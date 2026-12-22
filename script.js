@@ -877,7 +877,7 @@
     for (const name of sorted) {
       const opt = document.createElement("option");
       opt.value = name;
-      opt.textContent = name + " — " + counts[name] + " park" + (counts[name] === 1 ? "" : "s");
+      opt.textContent = name + " (" + counts[name] + " park" + (counts[name] === 1 ? "" : "s") + ")";
       frag.appendChild(opt);
     }
     els.constituencySelect.replaceChildren(frag);
@@ -897,7 +897,7 @@
         if (opt.value === "ALL") return;
         const cfg = FOCAL_POINT_PHASES[opt.value];
         if (cfg && counts[opt.value] !== undefined) {
-          opt.textContent = cfg.label + " — " + counts[opt.value].toLocaleString("en-IN");
+          opt.textContent = cfg.label + ": " + counts[opt.value].toLocaleString("en-IN");
         }
       });
     }
@@ -935,7 +935,7 @@
     Array.from(els.conditionSelect.options).forEach((opt) => {
       if (opt.value === "ALL") return;
       const n = counts[opt.value] || 0;
-      opt.textContent = opt.value + " — " + n;
+      opt.textContent = opt.value + " (" + n + ")";
     });
   }
 
@@ -957,7 +957,7 @@
       const opt = document.createElement("option");
       opt.value = String(w);
       opt.textContent =
-        "Ward " + w + " — " + wardCounts[w] + " park" + (wardCounts[w] === 1 ? "" : "s");
+        "Ward " + w + " (" + wardCounts[w] + " park" + (wardCounts[w] === 1 ? "" : "s") + ")";
       frag.appendChild(opt);
     }
     els.wardSelect.replaceChildren(frag);
@@ -1400,7 +1400,7 @@
       label = COND_CODES[s.condition] || "?";
     }
     const isAvail = s.status === "Available";
-    const safeTitle = escapeHtml(s.name + " (" + s.id + ") — " + (s.agency || s.maintained_by));
+    const safeTitle = escapeHtml(s.name + " (" + s.id + "), " + (s.agency || s.maintained_by));
     const pinHtml =
       `<div class="mcl-map-pin ${isAvail && mapColorMode !== "maintained" ? "is-available" : ""}" style="background-color:${color}" title="${safeTitle}">` +
       `<span>${escapeHtml(label)}</span>` +
@@ -1620,7 +1620,7 @@
     if (els.modalAddress) els.modalAddress.textContent = site.address || "Not recorded";
 
     if (site.area_raw) {
-      els.modalArea.textContent = site.area_raw + " (raw entry — unit pending verification)";
+      els.modalArea.textContent = site.area_raw + " (raw entry, unit pending verification)";
     } else if (typeof site.area_sqm === "number") {
       els.modalArea.textContent =
         Math.round(site.area_sqm).toLocaleString("en-IN") + " m² · " +
@@ -1867,7 +1867,7 @@
     els.modalSiteBlock.hidden = true;
     els.formHeading.textContent = "General expression of interest (city-wide)";
     els.formSubtext.textContent =
-      "Submit a city-wide greening proposal covering multiple wards or green corridors across Ludhiana — open to corporates, MSMEs, traders, and organizations.";
+      "Submit a city-wide greening proposal covering multiple wards or green corridors across Ludhiana. Open to corporates, MSMEs, traders, and organizations.";
     els.siteOfInterest.value =
       "General Expression of Interest (City-Wide / Multi-Site Green Initiative)";
   }
@@ -2294,7 +2294,7 @@
           "warn"
         );
       } else {
-        showToast("✓ Application " + appRef + " submitted successfully — your receipt is ready above.");
+        showToast("✓ Application " + appRef + " submitted successfully. Your receipt is ready above.");
       }
       return;
     }
@@ -2302,11 +2302,11 @@
     // --- 4. Fallback (if Supabase not configured yet): mailto draft -----
     const subject =
       "[PARK ADOPTION / EOI] " + (isPriorityTheme ? "[PRIORITY THEME] " : "") +
-      theme + " — " + org + " (" + orgType + ") [Ref " + appRef + "]";
+      theme + " - " + org + " (" + orgType + ") [Ref " + appRef + "]";
 
     const body = [
       "===============================================================",
-      "MUNICIPAL CORPORATION LUDHIANA — PARK ADOPTION & STEWARDSHIP (EOI)",
+      "MUNICIPAL CORPORATION LUDHIANA - PARK ADOPTION & STEWARDSHIP (EOI)",
       "Estate & Horticulture Wing",
       "===============================================================",
       "Application Reference: " + appRef,
