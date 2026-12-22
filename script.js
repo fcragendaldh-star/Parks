@@ -2833,7 +2833,15 @@
       });
     }
     if (els.receiptPrintBtn) {
-      els.receiptPrintBtn.addEventListener("click", () => window.print());
+      els.receiptPrintBtn.addEventListener("click", () => {
+        document.body.classList.add("is-printing-receipt");
+        const cleanup = () => {
+          document.body.classList.remove("is-printing-receipt");
+          window.removeEventListener("afterprint", cleanup);
+        };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+      });
     }
     if (els.receiptCloseBtn) {
       els.receiptCloseBtn.addEventListener("click", closeModal);

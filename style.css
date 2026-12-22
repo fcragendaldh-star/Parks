@@ -4459,14 +4459,141 @@ input[type="checkbox"] {
    ========================================================================== */
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
   .tricolour-bar, .gov-header, .hero, .stats, .filters, .filters__mobile-bar,
   .filters__scrim, .fp-spotlight, .results__tools, .cta-band, .gis-panel, .toast,
   .modal__close, .hero__scroll-hint, .load-more-wrap { display: none !important; }
 
-  body { background: #fff; color: #000; font-size: 10pt; }
-  .modal-overlay { position: static; background: none; padding: 0; backdrop-filter: none; animation: none; }
-  .modal { max-width: none; max-height: none; box-shadow: none; border: 1px solid #000; animation: none; }
-  .modal__grid { display: block; overflow: visible; }
+  html, body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 10pt;
+    overflow: visible !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* When the modal (dossier or confirmation receipt) is open, print ONLY
+     the modal — never the 15 pages of website & park cards behind it. */
+  body.is-printing-receipt > *:not(.modal-overlay),
+  body:has(#modalOverlay:not([hidden])) > *:not(.modal-overlay) {
+    display: none !important;
+  }
+
+  .modal-overlay {
+    position: static !important;
+    display: block !important;
+    background: none !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+    animation: none !important;
+  }
+  .modal {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #cfd8d3 !important;
+    animation: none !important;
+  }
+  .modal__header {
+    padding: 12pt 16pt !important;
+    background: #f3eee4 !important;
+    border-bottom: 1.5pt solid #103322 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .modal__doc-title { font-size: 7.5pt !important; }
+  .modal__doc-heading { font-size: 14pt !important; }
+  .modal__grid {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+  .modal__right-panel {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  /* Receipt-only clean 1-page layout */
+  body.is-printing-receipt .modal__dossier,
+  body.is-printing-receipt .modal__form,
+  body:has(#modalSuccessCard:not([hidden])) .modal__dossier,
+  body:has(#modalSuccessCard:not([hidden])) .modal__form,
+  .receipt__actions,
+  .receipt__btn-copy {
+    display: none !important;
+  }
+
+  .modal__receipt {
+    padding: 14pt 18pt 16pt !important;
+    gap: 10pt !important;
+    background: #fff !important;
+    animation: none !important;
+    break-inside: avoid;
+  }
+  .receipt__seal {
+    width: 44pt !important;
+    height: 44pt !important;
+    animation: none !important;
+  }
+  .receipt__seal svg { width: 44pt !important; height: 44pt !important; }
+  .receipt__header { gap: 4pt !important; }
+  .receipt__badge {
+    font-size: 7.5pt !important;
+    padding: 2pt 8pt !important;
+    background: #1b5a39 !important;
+    color: #fff !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .receipt__title { font-size: 14pt !important; }
+  .receipt__sub { font-size: 8.5pt !important; line-height: 1.45 !important; }
+  .receipt__ref-box {
+    padding: 8pt 12pt !important;
+    border: 1.5pt solid #1b5a39 !important;
+    box-shadow: none !important;
+    background: #f1f8f3 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .receipt__ref-value { font-size: 14pt !important; }
+  .receipt__summary, .receipt__steps, .receipt__note {
+    break-inside: avoid;
+  }
+  .receipt__row {
+    padding: 4.5pt 8pt !important;
+    font-size: 8.5pt !important;
+  }
+  .receipt__status-pill {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .receipt__steps {
+    padding: 8pt 12pt !important;
+    background: #f1f8f3 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .receipt__steps ol { font-size: 8pt !important; line-height: 1.45 !important; }
+  .receipt__steps li { margin-bottom: 2.5pt !important; }
+  .receipt__note {
+    padding: 6pt 10pt !important;
+    font-size: 8pt !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
   .section { padding-block: 0.5cm; break-inside: avoid; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 8pt; word-break: break-all; }
+  .modal__receipt a[href^="http"]::after { content: none; }
 }
