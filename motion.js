@@ -375,16 +375,42 @@
       window.addEventListener("resize", publishHeight, { passive: true });
     }
 
-    // Elevation only after the page has actually moved.
+    // Elevation only after the page has actually moved, plus reading progress.
     let stuck = false;
+    let progressQueued = false;
+
+    function updateProgress() {
+      progressQueued = false;
+      if (prefersReduced) {
+        header.style.setProperty("--scroll-p", "0");
+        return;
+      }
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+      header.style.setProperty("--scroll-p", ratio.toFixed(4));
+    }
+
     function onScroll() {
       const next = window.scrollY > 8;
-      if (next === stuck) return;
-      stuck = next;
-      header.classList.toggle("is-stuck", stuck);
+      if (next !== stuck) {
+        stuck = next;
+        header.classList.toggle("is-stuck", stuck);
+      }
+      if (!progressQueued) {
+        progressQueued = true;
+        requestAnimationFrame(updateProgress);
+      }
     }
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", () => {
+      if (!progressQueued) {
+        progressQueued = true;
+        requestAnimationFrame(updateProgress);
+      }
+    }, { passive: true });
     onScroll();
+    updateProgress();
   }
 
   /* ------------------------------------------------------------------

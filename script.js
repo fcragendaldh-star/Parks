@@ -1545,8 +1545,15 @@
   ].join(",");
 
   let lastModalTrigger = null;
+  let modalCloseTimer = null;
 
   function openModal(id) {
+    if (modalCloseTimer) {
+      clearTimeout(modalCloseTimer);
+      modalCloseTimer = null;
+    }
+    if (els.modalOverlay) els.modalOverlay.classList.remove("is-closing");
+
     selectedId = id;
     lastModalTrigger = document.activeElement;
 
@@ -1866,17 +1873,28 @@
   }
 
   function closeModal() {
-    if (els.modalOverlay.hidden) return;
+    if (els.modalOverlay.hidden || els.modalOverlay.classList.contains("is-closing")) return;
 
-    els.modalOverlay.hidden = true;
-    document.body.classList.remove("is-locked");
-    document.removeEventListener("keydown", onModalKeydown, true);
+    const finalize = () => {
+      modalCloseTimer = null;
+      els.modalOverlay.classList.remove("is-closing");
+      els.modalOverlay.hidden = true;
+      document.body.classList.remove("is-locked");
+      document.removeEventListener("keydown", onModalKeydown, true);
 
-    if (els.streetViewFrame) els.streetViewFrame.src = "about:blank";
-    if (lastModalTrigger && document.contains(lastModalTrigger)) {
-      lastModalTrigger.focus({ preventScroll: true });
+      if (els.streetViewFrame) els.streetViewFrame.src = "about:blank";
+      if (lastModalTrigger && document.contains(lastModalTrigger)) {
+        lastModalTrigger.focus({ preventScroll: true });
+      }
+      lastModalTrigger = null;
+    };
+
+    if (window.Motion && window.Motion.prefersReducedMotion) {
+      finalize();
+    } else {
+      els.modalOverlay.classList.add("is-closing");
+      modalCloseTimer = setTimeout(finalize, 180);
     }
-    lastModalTrigger = null;
   }
 
   /** Escape to dismiss, Tab cycled within the dialog. */
@@ -2548,11 +2566,13 @@
      ====================================================================== */
 
   let toastTimer = null;
+  let toastExitTimer = null;
 
   function showToast(message, variant) {
     if (!els.toast) return;
 
     clearTimeout(toastTimer);
+    clearTimeout(toastExitTimer);
     els.toast.className = "toast" + (variant === "warn" ? " toast--warn" : "");
 
     // Icon, then the message as text (never innerHTML — the message can
@@ -2564,9 +2584,25 @@
     text.textContent = message;
     els.toast.appendChild(text);
 
+    // Re-trigger enter animation smoothly when replacing an active toast.
+    if (!els.toast.hidden) {
+      els.toast.style.animation = "none";
+      void els.toast.offsetWidth;
+      els.toast.style.animation = "";
+    }
     els.toast.hidden = false;
 
-    toastTimer = setTimeout(() => { els.toast.hidden = true; }, 5000);
+    toastTimer = setTimeout(() => {
+      if (window.Motion && window.Motion.prefersReducedMotion) {
+        els.toast.hidden = true;
+        return;
+      }
+      els.toast.classList.add("is-leaving");
+      toastExitTimer = setTimeout(() => {
+        els.toast.hidden = true;
+        els.toast.classList.remove("is-leaving");
+      }, 220);
+    }, 5000);
   }
 
   /* ======================================================================

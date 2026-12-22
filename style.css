@@ -396,6 +396,14 @@ button { cursor: pointer; }
   width: 1.75rem;
   height: 2px;
   background: var(--terra-600);
+  transform-origin: left center;
+}
+.js-reveal .reveal .eyebrow::before {
+  transform: scaleX(0);
+  transition: transform var(--dur-slow) var(--ease-out) 120ms;
+}
+.js-reveal .reveal.is-in .eyebrow::before {
+  transform: scaleX(1);
 }
 .section-head--center .eyebrow::before { display: none; }
 
@@ -588,6 +596,21 @@ button { cursor: pointer; }
   transition: box-shadow var(--dur) var(--ease);
 }
 .gov-header.is-stuck { box-shadow: var(--sh-2); }
+.gov-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--forest-700), var(--forest-500) 65%, var(--terra-600));
+  transform-origin: left center;
+  transform: scaleX(var(--scroll-p, 0));
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gov-header::after { display: none; }
+}
 
 .gov-header__inner {
   display: flex;
@@ -797,6 +820,24 @@ html.disable-fall .hero__canopy {
   will-change: auto !important;
 }
 html.disable-fall .hero__botanical { display: none !important; }
+
+/* Hero entrance choreography (compositor-only, plays once on load). */
+@keyframes hero-enter {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero__crest   { animation: hero-enter 0.55s var(--ease-out) 0.05s both; }
+  .hero__title   { animation: hero-enter 0.6s  var(--ease-out) 0.14s both; }
+  .hero__lead    { animation: hero-enter 0.6s  var(--ease-out) 0.24s both; }
+  .hero__actions { animation: hero-enter 0.55s var(--ease-out) 0.34s both; }
+}
+html.disable-fall .hero__crest,
+html.disable-fall .hero__title,
+html.disable-fall .hero__lead,
+html.disable-fall .hero__actions {
+  animation: none !important;
+}
 
 /* .shell handles centring and gutters; this only constrains the measure. */
 .hero__inner { position: relative; max-width: 46rem; }
@@ -1182,10 +1223,14 @@ html.disable-fall .hero__botanical { display: none !important; }
   color: var(--forest-700);
   text-decoration: none;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 
 .meaning-card__link:hover {
   text-decoration: underline;
+  transform: translateX(3px);
 }
 
 .meaning-list {
@@ -1760,6 +1805,12 @@ html.disable-fall .hero__botanical { display: none !important; }
 }
 .theme-card__features { margin: 0.875rem 0 1.125rem; padding: 0; list-style: none; }
 .theme-card .btn { margin-top: auto; }
+.btn-theme-select svg {
+  transition: transform var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+  .btn-theme-select:hover svg { transform: translateX(3px); }
+}
 
 /* Quick-select chips above the grid. */
 .theme-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 2rem; }
@@ -2096,8 +2147,16 @@ html.disable-fall .hero__botanical { display: none !important; }
   border: 0;
   cursor: pointer;
   text-decoration: underline;
+  transition: transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .btn-card-dossier:hover { color: var(--forest-900); }
+@media (hover: hover) {
+  .site-card:hover .btn-card-dossier,
+  .gis-split-card:hover .btn-card-dossier {
+    color: var(--forest-900);
+    transform: translateX(3px);
+  }
+}
 
 /* Card footer in grid view */
 .site-card__actions {
@@ -2541,6 +2600,11 @@ html.disable-fall .hero__botanical { display: none !important; }
   animation: overlay-in var(--dur) var(--ease) both;
 }
 @keyframes overlay-in { from { opacity: 0; } }
+@keyframes overlay-out { to { opacity: 0; } }
+.modal-overlay.is-closing {
+  pointer-events: none;
+  animation: overlay-out 0.18s var(--ease) both;
+}
 
 .modal {
   position: relative;
@@ -2557,6 +2621,12 @@ html.disable-fall .hero__botanical { display: none !important; }
 }
 @keyframes modal-in {
   from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+}
+@keyframes modal-out {
+  to { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); }
+}
+.modal-overlay.is-closing .modal {
+  animation: modal-out 0.18s var(--ease) both;
 }
 .modal.is-single-col { max-width: 40rem; }
 
@@ -3112,6 +3182,11 @@ input[type="checkbox"] {
   animation: toast-in var(--dur) var(--ease-out) both;
 }
 @keyframes toast-in { from { opacity: 0; transform: translate3d(-50%, 12px, 0); } }
+@keyframes toast-out { to { opacity: 0; transform: translate3d(-50%, 10px, 0); } }
+.toast.is-leaving {
+  pointer-events: none;
+  animation: toast-out 0.22s var(--ease) both;
+}
 .toast svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: #8FCBA6; }
 .toast--warn { border-left-color: var(--amber-700); }
 .toast--warn svg { color: #E6C48A; }
