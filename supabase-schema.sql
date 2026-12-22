@@ -26,7 +26,7 @@ create table if not exists public.eoi_submissions (
     email text not null,
     phone text not null,
     
-    -- Proposal Details & Verification Attachment
+    -- Proposal Details & Supporting Document Attachment
     theme_concept text not null,
     is_priority_theme boolean default false,
     scope text[] default '{}',
