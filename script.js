@@ -2017,6 +2017,34 @@
     if (els.receiptContact) els.receiptContact.textContent = data.contact;
     if (els.receiptTheme) els.receiptTheme.textContent = data.theme;
 
+    const existingWarn = els.modalSuccessCard.querySelector(".receipt__upload-warn");
+    if (existingWarn) existingWarn.remove();
+    if (data.documentUploadFailed) {
+      const recipient = (typeof CONTACT_EMAIL === "string" && CONTACT_EMAIL.trim())
+        ? CONTACT_EMAIL.trim()
+        : "the Horticulture Cell";
+      const warn = document.createElement("div");
+      warn.className = "receipt__note receipt__upload-warn";
+      warn.setAttribute("role", "alert");
+      warn.style.borderColor = "var(--terra-200)";
+      warn.style.background = "var(--terra-100)";
+      warn.style.color = "var(--terra-800)";
+      warn.innerHTML =
+        '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><circle cx="12" cy="16.2" r="0.9" fill="currentColor" stroke="none"/></svg>';
+      const msg = document.createElement("p");
+      msg.textContent =
+        "Your proposal was saved, but the attached PDF (" + (data.documentFileName || "file") +
+        ") could not be uploaded. Please email it to " + recipient +
+        " quoting reference " + data.appRef + ".";
+      warn.appendChild(msg);
+      const refBox = els.modalSuccessCard.querySelector(".receipt__ref-box");
+      if (refBox && refBox.parentNode) {
+        refBox.parentNode.insertBefore(warn, refBox.nextSibling);
+      } else {
+        els.modalSuccessCard.appendChild(warn);
+      }
+    }
+
     const refInline = document.getElementById("receiptRefInline");
     if (refInline) refInline.textContent = data.appRef;
 
@@ -2144,13 +2172,20 @@
 
     // Optional document upload to Supabase Storage before DB insert
     let documentUrl = null;
+    let documentUploadFailed = false;
+    const attachedFileName = adoptionSelectedFile ? adoptionSelectedFile.name : null;
     if (adoptionSelectedFile) {
       els.submitBtnLabel.textContent = "Uploading document…";
       try {
         documentUrl = await uploadAdoptionDocument(adoptionSelectedFile, appRef);
+        if (!documentUrl) {
+          documentUploadFailed = true;
+        }
       } catch (uploadErr) {
+        documentUploadFailed = true;
         console.warn("Document upload error:", uploadErr);
       }
+      els.submitBtnLabel.textContent = "Recording in database…";
     }
 
     const siteObj = selectedId ? ALL_SITES.find((s) => s.id === selectedId) : null;
@@ -2223,10 +2258,19 @@
         signatory: contact + (role ? " (" + role + ")" : ""),
         contact: phone + " · " + email,
         theme: theme + " · Budget: " + budget + " · Tenure: " + tenure,
-        timestamp: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })
+        timestamp: new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
+        documentUploadFailed,
+        documentFileName: attachedFileName
       });
 
-      showToast("✓ Application " + appRef + " submitted successfully — your receipt is ready above.");
+      if (documentUploadFailed) {
+        showToast(
+          "Application " + appRef + " saved, but PDF upload failed. Please email your document quoting this reference.",
+          "warn"
+        );
+      } else {
+        showToast("✓ Application " + appRef + " submitted successfully — your receipt is ready above.");
+      }
       return;
     }
 
@@ -2330,11 +2374,13 @@
     const isPdf = file.type === "application/pdf" || ext === "pdf";
 
     if (!isPdf) {
-      showToast("Please upload a PDF document only.");
+      if (els.adoptionFileInput) els.adoptionFileInput.value = "";
+      showToast("Please upload a PDF document only.", "warn");
       return false;
     }
     if (file.size > MAX_SIZE) {
-      showToast("Uploaded PDF file must be 5 MB or smaller.");
+      if (els.adoptionFileInput) els.adoptionFileInput.value = "";
+      showToast("Uploaded PDF file must be 5 MB or smaller.", "warn");
       return false;
     }
     return true;
@@ -2347,37 +2393,31 @@
       return null;
     }
 
-    const ext = file.name.split(".").pop().toLowerCase() || "pdf";
     const safeRef = refNumber.replace(/[^a-zA-Z0-9_-]/g, "_");
-    const filename = "doc_" + safeRef + "_" + Date.now() + "." + ext;
+    const filename = "doc_" + safeRef + "_" + Date.now() + ".pdf";
+    const bucket = "adoption-documents";
+    const storageUrl = SUPABASE_URL.replace(/\/+$/, "") +
+      "/storage/v1/object/" + bucket + "/" + encodeURIComponent(filename);
 
-    // Try existing bucket 'complaint-images' first, fallback to 'adoption-documents'
-    const buckets = ["complaint-images", "adoption-documents"];
-    for (const bucket of buckets) {
-      try {
-        const storageUrl = SUPABASE_URL.replace(/\/+$/, "") +
-          "/storage/v1/object/" + bucket + "/" + encodeURIComponent(filename);
+    const res = await fetch(storageUrl, {
+      method: "POST",
+      headers: {
+        "apikey": SUPABASE_ANON_KEY.trim(),
+        "Authorization": "Bearer " + SUPABASE_ANON_KEY.trim(),
+        "Content-Type": "application/pdf",
+        "x-upsert": "false"
+      },
+      body: file
+    });
 
-        const res = await fetch(storageUrl, {
-          method: "POST",
-          headers: {
-            "apikey": SUPABASE_ANON_KEY.trim(),
-            "Authorization": "Bearer " + SUPABASE_ANON_KEY.trim(),
-            "Content-Type": file.type || "application/octet-stream",
-            "x-upsert": "true"
-          },
-          body: file
-        });
-
-        if (res.ok) {
-          return SUPABASE_URL.replace(/\/+$/, "") +
-            "/storage/v1/object/public/" + bucket + "/" + encodeURIComponent(filename);
-        }
-      } catch (err) {
-        console.warn("Storage upload error for bucket " + bucket + ":", err);
-      }
+    if (!res.ok) {
+      const errText = await res.text().catch(() => "");
+      console.warn("Storage upload failed for bucket " + bucket + ":", res.status, errText);
+      return null;
     }
-    return null;
+
+    return SUPABASE_URL.replace(/\/+$/, "") +
+      "/storage/v1/object/public/" + bucket + "/" + encodeURIComponent(filename);
   }
 
   /* ======================================================================

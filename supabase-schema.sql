@@ -164,7 +164,47 @@ using (true)
 with check (true);
 
 -- ============================================================================
--- SUPABASE STORAGE — complaint-images bucket
+-- SUPABASE STORAGE — adoption-documents bucket (EOI PDF proposals)
+-- ============================================================================
+-- Run this in Supabase SQL Editor to enable optional PDF uploads from Form CSR-1.
+-- Restricted strictly to PDF files <= 5 MB.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+    'adoption-documents',
+    'adoption-documents',
+    true,
+    5242880,
+    array['application/pdf']
+)
+on conflict (id) do update set
+    public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Allow public PDF upload to adoption-documents" on storage.objects;
+create policy "Allow public PDF upload to adoption-documents"
+on storage.objects
+for insert
+to anon, authenticated
+with check (
+    bucket_id = 'adoption-documents'
+    and lower(storage.extension(name)) = 'pdf'
+);
+
+drop policy if exists "Allow officers to list adoption-documents" on storage.objects;
+create policy "Allow officers to list adoption-documents"
+on storage.objects
+for select
+to authenticated
+using (bucket_id = 'adoption-documents');
+
+-- Note: With public = true, anyone with the exact unguessable file URL can open
+-- the PDF (needed for direct document_url links in dashboards/emails). If proposals
+-- contain sensitive financials, switch public to false and serve signed URLs.
+
+-- ============================================================================
+-- SUPABASE STORAGE — complaint-images bucket (legacy)
 -- ============================================================================
 
 -- insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
