@@ -33,8 +33,38 @@
   let ALL_SITES = [];
   let FILTERED_SITES = [];
 
+  // Focal Point Industrial Belt ward mapping
+  const FOCAL_POINT_PHASES = {
+    ALL_FP: {
+      label: "All Focal Point (W. 21, 25–28)",
+      shortLabel: "All Focal Point",
+      wards: [21, 25, 26, 27, 28],
+    },
+    P123: {
+      label: "Phase 1, 2 & 3 (Ward 26)",
+      shortLabel: "Focal Point Ph. 1, 2 & 3",
+      wards: [26],
+    },
+    P4: {
+      label: "Phase 4 & 4A (Wards 27, 28)",
+      shortLabel: "Focal Point Ph. 4 & 4A",
+      wards: [27, 28],
+    },
+    P58: {
+      label: "Phase 5, 8 & 8 Residential (Ward 21)",
+      shortLabel: "Focal Point Ph. 5, 8 & 8 Res.",
+      wards: [21],
+    },
+    P67: {
+      label: "Phase 6 & 7 (Ward 25)",
+      shortLabel: "Focal Point Ph. 6 & 7",
+      wards: [25],
+    },
+  };
+
   // Filter state
   let selectedStatus = "ALL";       // ALL | Available | PMC Managed | Adopted
+  let selectedFocalPoint = "ALL";   // ALL | ALL_FP | P123 | P4 | P58 | P67
   let selectedZone = "ALL";         // ALL | A | B | C | D
   let selectedConstituency = "ALL"; // ALL | constituency name
   let selectedWard = "ALL";         // ALL | <ward number as string>
@@ -95,6 +125,8 @@
     els.searchInput = byId("searchInput");
     els.searchClear = byId("searchClear");
     els.statusTabs = byId("statusTabs");
+    els.focalPointSelect = byId("focalPointSelect");
+    els.focalPointChips = byId("focalPointChips");
     els.zoneSelect = byId("zoneSelect");
     els.constituencySelect = byId("constituencySelect");
     els.wardSelect = byId("wardSelect");
@@ -236,6 +268,7 @@
 
     populateConstituencyDropdown();
     populateWardDropdown();
+    updateFocalPointCounts();
     updateStatistics();
     updateStatusCounts();
     updateConditionDropdownCounts();
@@ -273,6 +306,10 @@
 
     FILTERED_SITES = ALL_SITES.filter((s) => {
       if (selectedStatus !== "ALL" && s.status !== selectedStatus) return false;
+      if (selectedFocalPoint !== "ALL") {
+        const phase = FOCAL_POINT_PHASES[selectedFocalPoint];
+        if (phase && !phase.wards.includes(s.ward)) return false;
+      }
       if (selectedZone !== "ALL" && s.zone !== selectedZone) return false;
       if (selectedConstituency !== "ALL" && s.constituency !== selectedConstituency) return false;
       if (selectedWard !== "ALL" && String(s.ward) !== String(selectedWard)) return false;
@@ -294,6 +331,7 @@
     const isFiltered =
       q !== "" ||
       selectedStatus !== "ALL" ||
+      selectedFocalPoint !== "ALL" ||
       selectedZone !== "ALL" ||
       selectedConstituency !== "ALL" ||
       selectedWard !== "ALL" ||
@@ -347,6 +385,9 @@
 
     selectedStatus = "ALL";
     setStatusChecked("ALL");
+
+    selectedFocalPoint = "ALL";
+    syncFocalPointUI();
 
     selectedZone = "ALL";
     els.zoneSelect.value = "ALL";
@@ -842,6 +883,48 @@
     els.constituencySelect.replaceChildren(frag);
   }
 
+  function updateFocalPointCounts() {
+    const counts = {};
+    for (const [key, cfg] of Object.entries(FOCAL_POINT_PHASES)) {
+      counts[key] = ALL_SITES.filter((s) => cfg.wards.includes(s.ward)).length;
+    }
+    document.querySelectorAll("[data-fp-count]").forEach((el) => {
+      const key = el.dataset.fpCount;
+      if (counts[key] !== undefined) el.textContent = counts[key].toLocaleString("en-IN");
+    });
+    if (els.focalPointSelect) {
+      Array.from(els.focalPointSelect.options).forEach((opt) => {
+        if (opt.value === "ALL") return;
+        const cfg = FOCAL_POINT_PHASES[opt.value];
+        if (cfg && counts[opt.value] !== undefined) {
+          opt.textContent = cfg.label + " — " + counts[opt.value].toLocaleString("en-IN");
+        }
+      });
+    }
+  }
+
+  function syncFocalPointUI() {
+    if (els.focalPointSelect) els.focalPointSelect.value = selectedFocalPoint;
+    if (els.focalPointChips) {
+      els.focalPointChips.querySelectorAll(".fp-chip").forEach((btn) => {
+        const active = btn.dataset.fp === selectedFocalPoint;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
+  }
+
+  function setFocalPointFilter(value) {
+    selectedFocalPoint = value || "ALL";
+    if (selectedFocalPoint !== "ALL") {
+      selectedWard = "ALL";
+      if (els.wardSelect) els.wardSelect.value = "ALL";
+      selectedId = null;
+    }
+    syncFocalPointUI();
+    applyFilters();
+  }
+
   function updateConditionDropdownCounts() {
     if (!els.conditionSelect) return;
     const counts = Object.create(null);
@@ -929,6 +1012,13 @@
     const q = els.searchInput.value.trim();
     if (q) chips.push({ label: '“' + q + '”', clear: () => { els.searchInput.value = ""; els.searchClear.hidden = true; } });
     if (selectedStatus !== "ALL") chips.push({ label: selectedStatus, clear: () => { selectedStatus = "ALL"; setStatusChecked("ALL"); } });
+    if (selectedFocalPoint !== "ALL") {
+      const fpCfg = FOCAL_POINT_PHASES[selectedFocalPoint];
+      chips.push({
+        label: fpCfg ? fpCfg.shortLabel : "Focal Point",
+        clear: () => { selectedFocalPoint = "ALL"; syncFocalPointUI(); },
+      });
+    }
     if (selectedZone !== "ALL") chips.push({ label: "Zone " + selectedZone, clear: () => { selectedZone = "ALL"; els.zoneSelect.value = "ALL"; } });
     if (selectedConstituency !== "ALL") chips.push({ label: selectedConstituency, clear: () => { selectedConstituency = "ALL"; if (els.constituencySelect) els.constituencySelect.value = "ALL"; } });
     if (selectedWard !== "ALL") chips.push({ label: "Ward " + selectedWard, clear: () => { selectedWard = "ALL"; els.wardSelect.value = "ALL"; } });
@@ -952,6 +1042,7 @@
     let n = 0;
     if (els.searchInput.value.trim()) n++;
     if (selectedStatus !== "ALL") n++;
+    if (selectedFocalPoint !== "ALL") n++;
     if (selectedZone !== "ALL") n++;
     if (selectedConstituency !== "ALL") n++;
     if (selectedWard !== "ALL") n++;
@@ -2516,12 +2607,34 @@
     });
     els.statusTabs.addEventListener("keydown", onStatusKeydown);
 
+    // ---- Focal Point Industrial Belt filter -------------------------
+    if (els.focalPointSelect) {
+      els.focalPointSelect.addEventListener("change", (e) => {
+        setFocalPointFilter(e.target.value);
+      });
+    }
+    if (els.focalPointChips) {
+      els.focalPointChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".fp-chip");
+        if (!chip) return;
+        const next = chip.dataset.fp === selectedFocalPoint ? "ALL" : chip.dataset.fp;
+        setFocalPointFilter(next);
+      });
+    }
+
     // ---- Selects ----------------------------------------------------
     els.zoneSelect.addEventListener("change", (e) => { selectedZone = e.target.value; applyFilters(); });
     if (els.constituencySelect) {
       els.constituencySelect.addEventListener("change", (e) => { selectedConstituency = e.target.value; applyFilters(); });
     }
-    els.wardSelect.addEventListener("change", (e) => { selectedWard = e.target.value; applyFilters(); });
+    els.wardSelect.addEventListener("change", (e) => {
+      selectedWard = e.target.value;
+      if (selectedWard !== "ALL" && selectedFocalPoint !== "ALL") {
+        selectedFocalPoint = "ALL";
+        syncFocalPointUI();
+      }
+      applyFilters();
+    });
     if (els.conditionSelect) {
       els.conditionSelect.addEventListener("change", (e) => { selectedCondition = e.target.value; applyFilters(); });
     }

@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
     crossorigin="">
-  <link rel="stylesheet" href="style.css?v=6.1">
+  <link rel="stylesheet" href="style.css?v=6.2">
 
   <script>
     /*
@@ -1013,6 +1013,51 @@
           aria-label="Dismiss theme hint">&#x2715;</button>
       </div>
 
+      <!-- Focal Point Industrial Belt Quick Filter -->
+      <div class="fp-spotlight reveal" role="region" aria-labelledby="fpSpotlightTitle">
+        <div class="fp-spotlight__head">
+          <div class="fp-spotlight__title-wrap">
+            <span class="tag tag--priority">
+              <svg aria-hidden="true" focusable="false">
+                <use href="#i-star"></use>
+              </svg>
+              Industrial Priority
+            </span>
+            <h3 class="fp-spotlight__title" id="fpSpotlightTitle">Focal Point Industrial Belt</h3>
+          </div>
+          <p class="fp-spotlight__desc">
+            Focus parks for industrialists &amp; associations across Focal Point wards (Wards 21, 25–28).
+          </p>
+        </div>
+        <div class="fp-spotlight__chips" id="focalPointChips" role="group" aria-label="Filter by Focal Point phase">
+          <button type="button" class="fp-chip" data-fp="ALL_FP" aria-pressed="false">
+            <span>All Focal Point</span>
+            <span class="fp-chip__meta">W. 21, 25–28</span>
+            <span class="fp-chip__count" data-fp-count="ALL_FP">104</span>
+          </button>
+          <button type="button" class="fp-chip" data-fp="P123" aria-pressed="false">
+            <span>Phase 1, 2 &amp; 3</span>
+            <span class="fp-chip__meta">W. 26</span>
+            <span class="fp-chip__count" data-fp-count="P123">34</span>
+          </button>
+          <button type="button" class="fp-chip" data-fp="P4" aria-pressed="false">
+            <span>Phase 4 &amp; 4A</span>
+            <span class="fp-chip__meta">W. 27, 28</span>
+            <span class="fp-chip__count" data-fp-count="P4">13</span>
+          </button>
+          <button type="button" class="fp-chip" data-fp="P58" aria-pressed="false">
+            <span>Phase 5, 8 &amp; 8 Res.</span>
+            <span class="fp-chip__meta">W. 21</span>
+            <span class="fp-chip__count" data-fp-count="P58">32</span>
+          </button>
+          <button type="button" class="fp-chip" data-fp="P67" aria-pressed="false">
+            <span>Phase 6 &amp; 7</span>
+            <span class="fp-chip__meta">W. 25</span>
+            <span class="fp-chip__count" data-fp-count="P67">25</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Mobile: sticky trigger for the filter bottom sheet (CSS-hidden ≥1025px) -->
       <div class="filters__mobile-bar">
         <button type="button" class="btn btn--ghost" id="filtersOpenBtn" aria-expanded="false"
@@ -1088,6 +1133,24 @@
                   <span class="tab-label"><span class="swatch" aria-hidden="true"></span>Already adopted</span>
                   <span class="tab-count" data-count-for="Adopted">18</span>
                 </button>
+              </div>
+            </div>
+
+            <!-- Focal Point Industrial Belt (priority filter for industrialists) -->
+            <div class="filter-group filter-group--fp">
+              <div class="filter-group__label-row">
+                <label class="filter-group__label" for="focalPointSelect">Focal Point wards</label>
+                <span class="tag tag--priority fp-mini-tag">Priority</span>
+              </div>
+              <div class="field-select">
+                <select id="focalPointSelect">
+                  <option value="ALL">All areas (no phase filter)</option>
+                  <option value="ALL_FP">All Focal Point (W. 21, 25–28) — 104</option>
+                  <option value="P123">Phase 1, 2 &amp; 3 (Ward 26) — 34</option>
+                  <option value="P4">Phase 4 &amp; 4A (Wards 27, 28) — 13</option>
+                  <option value="P58">Phase 5, 8 &amp; 8 Residential (Ward 21) — 32</option>
+                  <option value="P67">Phase 6 &amp; 7 (Ward 25) — 25</option>
+                </select>
               </div>
             </div>
 
@@ -1977,7 +2040,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
   <script defer src="motion.js?v=4.7"></script>
-  <script defer src="script.js?v=6.1"></script>
+  <script defer src="script.js?v=6.2"></script>
 </body>
 
 </html>
