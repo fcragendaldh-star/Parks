@@ -33,13 +33,18 @@
   let ALL_SITES = [];
   let FILTERED_SITES = [];
 
-  // Filter state — same semantics and same accepted values as before.
-  let selectedStatus = "ALL";     // ALL | Available | RWA Managed | Adopted
-  let selectedZone = "ALL";       // ALL | A | B | C | D
-  let selectedCategory = "ALL";   // ALL | PARK | GREEN BELT
-  let selectedWard = "ALL";       // ALL | <ward number as string>
-  let currentView = "cards";      // cards | table
+  // Filter state
+  let selectedStatus = "ALL";       // ALL | Available | PMC Managed | Adopted
+  let selectedZone = "ALL";         // ALL | A | B | C | D
+  let selectedConstituency = "ALL"; // ALL | constituency name
+  let selectedWard = "ALL";         // ALL | <ward number as string>
+  let selectedCondition = "ALL";    // ALL | Good | Better | Average | Bad | Not Recorded
+  let currentView = "cards";        // cards | split | map | table
   let selectedId = null;
+
+  // Map-specific layer & color mode
+  let selectedMapLayer = "ALL";     // ALL | MCL | PMC | Unattended | FOC | Under Construction
+  let mapColorMode = "maintained";  // zone | maintained | condition
 
   /* Progressive rendering. Filtering, sorting and CSV export always run
      over the complete result set; only the number of DOM nodes is capped.
@@ -91,8 +96,9 @@
     els.searchClear = byId("searchClear");
     els.statusTabs = byId("statusTabs");
     els.zoneSelect = byId("zoneSelect");
+    els.constituencySelect = byId("constituencySelect");
     els.wardSelect = byId("wardSelect");
-    els.categorySelect = byId("categorySelect");
+    els.conditionSelect = byId("conditionSelect");
     els.sortSelect = byId("sortSelect");
     els.resultCount = byId("resultCount");
     els.resetFilters = byId("resetFilters");
@@ -116,11 +122,18 @@
 
     // Derived panels
     els.meterZones = byId("meterZones");
-    els.meterFootfall = byId("meterFootfall");
+    els.meterCondition = byId("meterCondition");
+    els.meterConstituency = byId("meterConstituency");
     els.figureStack = byId("figureStack");
 
     // GIS
     els.map = byId("map");
+    els.mapLegend = byId("mapLegend");
+    els.mapLayerBar = byId("mapLayerBar");
+    els.mapColorZoneBtn = byId("mapColorZoneBtn");
+    els.mapColorMaintBtn = byId("mapColorMaintBtn");
+    els.mapColorCondBtn = byId("mapColorCondBtn");
+    els.gisPendingNote = byId("gisPendingNote");
     els.mapPending = byId("mapPending");
     els.mapPendingTitle = byId("mapPendingTitle");
     els.mapPendingBody = byId("mapPendingBody");
@@ -133,13 +146,14 @@
     els.modalId = byId("modalId");
     els.modalStatusBadge = byId("modalStatusBadge");
     els.modalTitle = byId("modalTitle");
-    els.modalCategory = byId("modalCategory");
+    els.modalConstituency = byId("modalConstituency");
     els.modalZone = byId("modalZone");
     els.modalWard = byId("modalWard");
-    els.modalFootfall = byId("modalFootfall");
+    els.modalCondition = byId("modalCondition");
+    els.modalAddress = byId("modalAddress");
     els.modalArea = byId("modalArea");
-    els.modalAuthority = byId("modalAuthority");
-    els.modalContract = byId("modalContract");
+    els.modalMaintainedBy = byId("modalMaintainedBy");
+    els.modalAgency = byId("modalAgency");
     els.modalCoords = byId("modalCoords");
     els.streetViewFrame = byId("streetViewFrame");
     els.modalMiniMap = byId("modalMiniMap");
@@ -220,10 +234,13 @@
       return;
     }
 
+    populateConstituencyDropdown();
     populateWardDropdown();
     updateStatistics();
     updateStatusCounts();
+    updateConditionDropdownCounts();
     buildImpactPanels();
+    renderMapLegend();
     applyFilters();
     initGis();
   }
@@ -257,15 +274,16 @@
     FILTERED_SITES = ALL_SITES.filter((s) => {
       if (selectedStatus !== "ALL" && s.status !== selectedStatus) return false;
       if (selectedZone !== "ALL" && s.zone !== selectedZone) return false;
+      if (selectedConstituency !== "ALL" && s.constituency !== selectedConstituency) return false;
       if (selectedWard !== "ALL" && String(s.ward) !== String(selectedWard)) return false;
-      if (selectedCategory !== "ALL" && s.category !== selectedCategory) return false;
+      if (selectedCondition !== "ALL" && s.condition !== selectedCondition) return false;
 
       if (q) {
         if (targetWardFromQuery && s.ward === targetWardFromQuery) return true;
-        const haystack = (
-          s.name + " " + s.id + " zone " + s.zone + " ward " + s.ward +
-          " " + s.authority + " " + s.category
-        ).toLowerCase();
+        const haystack = [
+          s.name, s.id, s.address, "zone " + s.zone, s.constituency,
+          "ward " + s.ward, s.maintained_by, s.agency, s.status, s.condition
+        ].filter(Boolean).join(" ").toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -277,8 +295,9 @@
       q !== "" ||
       selectedStatus !== "ALL" ||
       selectedZone !== "ALL" ||
+      selectedConstituency !== "ALL" ||
       selectedWard !== "ALL" ||
-      selectedCategory !== "ALL";
+      selectedCondition !== "ALL";
 
     els.resetFilters.hidden = !isFiltered;
 
@@ -291,24 +310,33 @@
 
     renderActiveFilters(isFiltered);
     updateFilterCountBadge();
+    updateMapLayerCounts();
     renderViews();
     renderMapMarkers();
   }
 
   function sortFiltered(sort) {
     if (sort === "name") {
-      FILTERED_SITES.sort((a, b) => a.name.localeCompare(b.name));
+      FILTERED_SITES.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
     } else if (sort === "area-desc") {
-      FILTERED_SITES.sort((a, b) => (b.area_sqm || 0) - (a.area_sqm || 0));
+      FILTERED_SITES.sort((a, b) => {
+        const av = typeof a.area_sqm === "number" ? a.area_sqm : -1;
+        const bv = typeof b.area_sqm === "number" ? b.area_sqm : -1;
+        return bv - av;
+      });
     } else if (sort === "area-asc") {
-      FILTERED_SITES.sort((a, b) => (a.area_sqm || 0) - (b.area_sqm || 0));
+      FILTERED_SITES.sort((a, b) => {
+        const av = typeof a.area_sqm === "number" ? a.area_sqm : Number.POSITIVE_INFINITY;
+        const bv = typeof b.area_sqm === "number" ? b.area_sqm : Number.POSITIVE_INFINITY;
+        return av - bv;
+      });
     } else if (sort === "ward") {
       FILTERED_SITES.sort(
-        (a, b) => (a.ward || 999) - (b.ward || 999) || a.name.localeCompare(b.name)
+        (a, b) => (a.ward || 999) - (b.ward || 999) || (a.name || "").localeCompare(b.name || "")
       );
     } else if (sort === "zone") {
       FILTERED_SITES.sort(
-        (a, b) => a.zone.localeCompare(b.zone) || a.name.localeCompare(b.name)
+        (a, b) => (a.zone || "").localeCompare(b.zone || "") || (a.name || "").localeCompare(b.name || "")
       );
     }
   }
@@ -322,10 +350,14 @@
 
     selectedZone = "ALL";
     els.zoneSelect.value = "ALL";
+    selectedConstituency = "ALL";
+    if (els.constituencySelect) els.constituencySelect.value = "ALL";
     selectedWard = "ALL";
     els.wardSelect.value = "ALL";
-    selectedCategory = "ALL";
-    els.categorySelect.value = "ALL";
+    selectedCondition = "ALL";
+    if (els.conditionSelect) els.conditionSelect.value = "ALL";
+    selectedMapLayer = "ALL";
+    syncMapLayerChipUI();
     els.sortSelect.value = "name";
 
     applyFilters();
@@ -364,8 +396,41 @@
 
   function statusTagClass(status) {
     if (status === "Available") return "tag--status-available";
-    if (status === "RWA Managed") return "tag--status-rwa";
+    if (status === "PMC Managed" || status === "RWA Managed") return "tag--status-rwa";
     return "tag--status-adopted";
+  }
+
+  function conditionTagClass(cond) {
+    if (cond === "Good" || cond === "Better") return "tag--cond-good";
+    if (cond === "Average") return "tag--cond-avg";
+    if (cond === "Bad") return "tag--cond-bad";
+    return "tag--cond-unknown";
+  }
+
+  function maintainedTagClass(m) {
+    if (m === "PMC") return "tag--maint-pmc";
+    if (m === "MCL") return "tag--maint-mcl";
+    if (m === "Unattended") return "tag--maint-unattended";
+    if (m === "FOC") return "tag--maint-foc";
+    if (m === "Under Construction") return "tag--maint-uc";
+    return "";
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function displayStatusLabel(s) {
+    if (s.maintained_by === "Unattended") return "Available · Unattended";
+    if (s.maintained_by === "Under Construction") return "Under Construction";
+    if (s.maintained_by === "FOC") return "Adopted (FOC)";
+    return s.status;
   }
 
   /* ---- Cards ---------------------------------------------------------- */
@@ -386,8 +451,10 @@
       card.dataset.id = s.id;
       card.setAttribute(
         "aria-label",
-        s.name + ", " + s.id + ", " + s.status + ", Zone " + s.zone +
-          (s.ward ? ", Ward " + s.ward : "") + ". Open asset dossier and Expression of Interest."
+        s.name + ", " + s.id + ", " + displayStatusLabel(s) +
+          (s.agency ? ", managed by " + s.agency : "") +
+          ", Zone " + s.zone + (s.ward ? ", Ward " + s.ward : "") +
+          ". Open asset dossier and Expression of Interest."
       );
 
       const top = document.createElement("div");
@@ -399,7 +466,7 @@
 
       const status = document.createElement("span");
       status.className = "tag tag--status " + statusTagClass(s.status);
-      status.textContent = s.status;
+      status.textContent = displayStatusLabel(s);
 
       top.append(id, status);
 
@@ -407,14 +474,24 @@
       name.className = "site-card__name";
       name.textContent = s.name;
 
+      const agencyRow = document.createElement("div");
+      agencyRow.className = "site-card__agency";
+      const agencyLabel = document.createElement("span");
+      agencyLabel.className = "site-card__agency-label";
+      agencyLabel.textContent = (s.maintained_by || "Authority") + ": ";
+      const agencyName = document.createElement("span");
+      agencyName.className = "site-card__agency-name";
+      agencyName.textContent = s.agency || s.maintained_by || "—";
+      agencyRow.append(agencyLabel, agencyName);
+
       const meta = document.createElement("div");
       meta.className = "site-card__meta";
       meta.append(
         tag("tag tag--zone", "Zone " + s.zone),
         ...(s.ward ? [tag("tag tag--ward", "Ward " + s.ward)] : []),
-        tag("tag", s.category === "GREEN BELT" ? "Green belt" : "Park"),
-        tag("tag", s.footfall + "/day"),
-        tag("site-card__area", formatArea(s.area_sqm))
+        ...(s.constituency ? [tag("tag", s.constituency)] : []),
+        tag("tag " + conditionTagClass(s.condition), s.condition || "Not Recorded"),
+        tag("site-card__area", formatArea(s))
       );
 
       // Card action footer: quick locate on map + view dossier
@@ -422,8 +499,13 @@
       actions.className = "site-card__actions";
 
       const btnLocate = document.createElement("span");
-      btnLocate.className = "btn-locate-action";
-      btnLocate.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#i-map"></use></svg><span>Locate on Map</span>';
+      if (s.coords_valid === false) {
+        btnLocate.className = "btn-locate-action is-disabled";
+        btnLocate.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#i-info"></use></svg><span>Location pending</span>';
+      } else {
+        btnLocate.className = "btn-locate-action";
+        btnLocate.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#i-map"></use></svg><span>Locate on Map</span>';
+      }
       btnLocate.addEventListener("click", (e) => {
         e.stopPropagation();
         focusSiteOnMap(s);
@@ -434,7 +516,7 @@
       btnDossier.textContent = "View dossier →";
 
       actions.append(btnLocate, btnDossier);
-      card.append(top, name, meta, actions);
+      card.append(top, name, agencyRow, meta, actions);
       frag.appendChild(card);
     }
 
@@ -473,22 +555,25 @@
   function renderSplitList() {
     if (!els.gisSplitList) return;
 
+    const listSites = mapLayerFilteredSites();
+
     if (els.gisSplitCount) {
       els.gisSplitCount.textContent =
-        FILTERED_SITES.length.toLocaleString("en-IN") + " site" + (FILTERED_SITES.length === 1 ? "" : "s") + " in view";
+        listSites.length.toLocaleString("en-IN") + " park" + (listSites.length === 1 ? "" : "s") +
+        (selectedMapLayer !== "ALL" ? " (" + selectedMapLayer + ")" : " in view");
     }
 
-    if (!FILTERED_SITES.length) {
+    if (!listSites.length) {
       els.gisSplitList.innerHTML =
         '<div style="text-align:center;padding:2rem 1rem;color:var(--ink-2);">' +
-        '<p>No parks match current filters.</p>' +
+        '<p>No parks match current filters and map view.</p>' +
         '</div>';
       return;
     }
 
     const frag = document.createDocumentFragment();
 
-    for (const s of visibleSlice()) {
+    for (const s of listSites.slice(0, renderLimit)) {
       const card = document.createElement("div");
       card.className =
         "gis-split-card gis-split-card--zone-" + s.zone + (s.id === selectedId ? " is-active-site" : "");
@@ -498,27 +583,33 @@
       const top = document.createElement("div");
       top.className = "gis-split-card__top";
       top.innerHTML =
-        '<span class="tag tag--status ' + statusTagClass(s.status) + '">' + s.status + '</span>' +
-        '<span class="tag tag--zone">Zone ' + s.zone + (s.ward ? ' · W' + s.ward : '') + '</span>';
+        '<span class="tag tag--status ' + statusTagClass(s.status) + '">' + escapeHtml(displayStatusLabel(s)) + '</span>' +
+        '<span class="tag tag--zone">Zone ' + escapeHtml(s.zone) + (s.ward ? ' · W' + escapeHtml(s.ward) : '') + '</span>';
 
       const name = document.createElement("span");
       name.className = "gis-split-card__name";
       name.textContent = s.name;
 
+      const agency = document.createElement("div");
+      agency.className = "gis-split-card__agency";
+      agency.textContent = "Agency: " + (s.agency || s.maintained_by || "—");
+
       const meta = document.createElement("div");
       meta.className = "gis-split-card__meta";
       meta.innerHTML =
-        '<span>' + formatArea(s.area_sqm) + '</span> · ' +
-        '<span>' + (s.category === "GREEN BELT" ? "Green belt" : "Park") + '</span> · ' +
-        '<span>' + s.footfall + '/day</span>';
+        '<span>' + escapeHtml(formatArea(s)) + '</span> · ' +
+        '<span>' + escapeHtml(s.constituency || "—") + '</span> · ' +
+        '<span>' + escapeHtml(s.condition || "Not Recorded") + '</span>';
 
       const actions = document.createElement("div");
       actions.className = "gis-split-card__actions";
 
       const btnLocate = document.createElement("button");
       btnLocate.type = "button";
-      btnLocate.className = "btn-locate-action";
-      btnLocate.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg><span>Focus Map</span>';
+      btnLocate.className = "btn-locate-action" + (s.coords_valid === false ? " is-disabled" : "");
+      btnLocate.innerHTML = s.coords_valid === false
+        ? '<svg aria-hidden="true" focusable="false"><use href="#i-info"></use></svg><span>Pending</span>'
+        : '<svg aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg><span>Focus Map</span>';
       btnLocate.addEventListener("click", (e) => {
         e.stopPropagation();
         focusSiteOnMap(s);
@@ -534,7 +625,7 @@
       });
 
       actions.append(btnLocate, btnDossier);
-      card.append(top, name, meta, actions);
+      card.append(top, name, agency, meta, actions);
 
       card.addEventListener("click", () => {
         focusSiteOnMap(s);
@@ -549,8 +640,8 @@
   /* ---- Table ---------------------------------------------------------- */
 
   const TABLE_COLUMNS = [
-    "MCL ID", "Site name", "Type", "Zone", "Ward",
-    "Area", "Authority", "Status", "Action",
+    "MCL ID", "Park name & address", "Constituency", "Zone / Ward",
+    "Area", "Maintaining agency", "Condition", "Status", "Action",
   ];
 
   function renderTableList() {
@@ -574,31 +665,54 @@
       const tr = document.createElement("tr");
       if (s.id === selectedId) tr.classList.add("is-selected");
 
-      const cells = [
-        { cls: "cell-id", text: s.id },
-        { cls: "cell-name", text: s.name },
-        { cls: "", text: s.category === "GREEN BELT" ? "Green belt" : "Park" },
-        { cls: "", text: "Zone " + s.zone },
-        { cls: "", text: s.ward ? "Ward " + s.ward : "—" },
-        {
-          cls: "cell-area",
-          text: s.area_sqm ? (s.area_sqm / SQM_PER_ACRE).toFixed(2) + " ac" : "—",
-        },
-        { cls: "", text: s.authority },
-      ];
+      const tdId = document.createElement("td");
+      tdId.className = "cell-id";
+      tdId.dataset.label = TABLE_COLUMNS[0];
+      tdId.textContent = s.id;
 
-      cells.forEach((c, i) => {
-        const td = document.createElement("td");
-        if (c.cls) td.className = c.cls;
-        td.dataset.label = TABLE_COLUMNS[i];
-        td.textContent = c.text;
-        tr.appendChild(td);
-      });
+      const tdName = document.createElement("td");
+      tdName.className = "cell-name";
+      tdName.dataset.label = TABLE_COLUMNS[1];
+      const nameDiv = document.createElement("div");
+      nameDiv.textContent = s.name;
+      tdName.appendChild(nameDiv);
+      if (s.address && s.address.toLowerCase() !== (s.name || "").toLowerCase()) {
+        const addrDiv = document.createElement("div");
+        addrDiv.className = "cell-sub";
+        addrDiv.textContent = s.address;
+        tdName.appendChild(addrDiv);
+      }
+
+      const tdConst = document.createElement("td");
+      tdConst.dataset.label = TABLE_COLUMNS[2];
+      tdConst.textContent = s.constituency || "—";
+
+      const tdZW = document.createElement("td");
+      tdZW.dataset.label = TABLE_COLUMNS[3];
+      tdZW.textContent = "Zone " + s.zone + (s.ward ? " · W" + s.ward : "");
+
+      const tdArea = document.createElement("td");
+      tdArea.className = "cell-area";
+      tdArea.dataset.label = TABLE_COLUMNS[4];
+      tdArea.textContent = formatArea(s);
+
+      const tdAgency = document.createElement("td");
+      tdAgency.className = "cell-agency";
+      tdAgency.dataset.label = TABLE_COLUMNS[5];
+      const agMain = document.createElement("div");
+      agMain.textContent = s.agency || s.maintained_by || "—";
+      const agSub = document.createElement("div");
+      agSub.className = "cell-sub";
+      agSub.textContent = s.maintained_by || "";
+      tdAgency.append(agMain, agSub);
+
+      const tdCond = document.createElement("td");
+      tdCond.dataset.label = TABLE_COLUMNS[6];
+      tdCond.appendChild(tag("tag " + conditionTagClass(s.condition), s.condition || "Not Recorded"));
 
       const tdStatus = document.createElement("td");
       tdStatus.dataset.label = TABLE_COLUMNS[7];
-      tdStatus.appendChild(tag("tag tag--status " + statusTagClass(s.status), s.status));
-      tr.appendChild(tdStatus);
+      tdStatus.appendChild(tag("tag tag--status " + statusTagClass(s.status), displayStatusLabel(s)));
 
       const tdAction = document.createElement("td");
       tdAction.className = "cell-action";
@@ -606,10 +720,12 @@
 
       const btnLocate = document.createElement("button");
       btnLocate.type = "button";
-      btnLocate.className = "btn-locate-action";
+      btnLocate.className = "btn-locate-action" + (s.coords_valid === false ? " is-disabled" : "");
       btnLocate.style.marginRight = "0.375rem";
       btnLocate.dataset.id = s.id;
-      btnLocate.innerHTML = '<svg aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg> <span>Locate</span>';
+      btnLocate.innerHTML = s.coords_valid === false
+        ? '<svg aria-hidden="true" focusable="false"><use href="#i-info"></use></svg> <span>Pending</span>'
+        : '<svg aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg> <span>Locate</span>';
       btnLocate.addEventListener("click", (e) => {
         e.stopPropagation();
         focusSiteOnMap(s);
@@ -623,7 +739,7 @@
       btn.setAttribute("aria-label", "View dossier and apply for " + s.name);
 
       tdAction.append(btnLocate, btn);
-      tr.appendChild(tdAction);
+      tr.append(tdId, tdName, tdConst, tdZW, tdArea, tdAgency, tdCond, tdStatus, tdAction);
 
       frag.appendChild(tr);
     }
@@ -679,10 +795,18 @@
 
   /* ---- Formatting ----------------------------------------------------- */
 
-  function formatArea(sqm) {
-    if (!sqm) return "—";
-    const acres = sqm / SQM_PER_ACRE;
-    return acres >= 0.1 ? acres.toFixed(2) + " ac" : Math.round(sqm) + " m²";
+  function formatArea(siteOrSqm) {
+    if (siteOrSqm && typeof siteOrSqm === "object") {
+      if (siteOrSqm.area_raw) return siteOrSqm.area_raw;
+      const sqm = siteOrSqm.area_sqm;
+      if (sqm === 0) return "0 m²";
+      if (typeof sqm !== "number" || !Number.isFinite(sqm)) return "—";
+      const acres = sqm / SQM_PER_ACRE;
+      return acres >= 0.1 ? acres.toFixed(2) + " ac" : Math.round(sqm) + " m²";
+    }
+    if (!siteOrSqm) return "—";
+    const acres = siteOrSqm / SQM_PER_ACRE;
+    return acres >= 0.1 ? acres.toFixed(2) + " ac" : Math.round(siteOrSqm) + " m²";
   }
 
   function debounce(fn, ms) {
@@ -697,6 +821,41 @@
   /* ======================================================================
      06 · FILTER UI PLUMBING
      ====================================================================== */
+
+  function populateConstituencyDropdown() {
+    if (!els.constituencySelect) return;
+    const counts = Object.create(null);
+    for (const s of ALL_SITES) {
+      if (s.constituency) counts[s.constituency] = (counts[s.constituency] || 0) + 1;
+    }
+    const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+    const frag = document.createDocumentFragment();
+    const all = document.createElement("option");
+    all.value = "ALL";
+    all.textContent = "All constituencies";
+    frag.appendChild(all);
+    for (const name of sorted) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name + " — " + counts[name] + " park" + (counts[name] === 1 ? "" : "s");
+      frag.appendChild(opt);
+    }
+    els.constituencySelect.replaceChildren(frag);
+  }
+
+  function updateConditionDropdownCounts() {
+    if (!els.conditionSelect) return;
+    const counts = Object.create(null);
+    for (const s of ALL_SITES) {
+      const k = s.condition || "Not Recorded";
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    Array.from(els.conditionSelect.options).forEach((opt) => {
+      if (opt.value === "ALL") return;
+      const n = counts[opt.value] || 0;
+      opt.textContent = opt.value + " — " + n;
+    });
+  }
 
   function populateWardDropdown() {
     const wardCounts = Object.create(null);
@@ -716,7 +875,7 @@
       const opt = document.createElement("option");
       opt.value = String(w);
       opt.textContent =
-        "Ward " + w + " — " + wardCounts[w] + " site" + (wardCounts[w] === 1 ? "" : "s");
+        "Ward " + w + " — " + wardCounts[w] + " park" + (wardCounts[w] === 1 ? "" : "s");
       frag.appendChild(opt);
     }
     els.wardSelect.replaceChildren(frag);
@@ -725,18 +884,18 @@
   /** Recomputes the headline figures from the dataset and hands the real
       values to the count-up animation via data-count-to. */
   function updateStatistics() {
-    let available = 0, rwa = 0, adopted = 0, totalSqm = 0;
+    let available = 0, pmc = 0, adopted = 0, totalSqm = 0;
 
     for (const s of ALL_SITES) {
       if (s.status === "Available") available++;
-      else if (s.status === "RWA Managed") rwa++;
+      else if (s.status === "PMC Managed") pmc++;
       else if (s.status === "Adopted") adopted++;
-      totalSqm += s.area_sqm || 0;
+      if (typeof s.area_sqm === "number") totalSqm += s.area_sqm;
     }
 
     setStat(els.statTotal, ALL_SITES.length, 0);
     setStat(els.statAvailable, available, 0);
-    setStat(els.statRwa, rwa, 0);
+    setStat(els.statRwa, pmc, 0);
     setStat(els.statAdopted, adopted, 0);
     setStat(els.statArea, totalSqm / SQM_PER_ACRE, 1);
   }
@@ -749,7 +908,7 @@
   }
 
   function updateStatusCounts() {
-    const counts = { ALL: ALL_SITES.length, Available: 0, "RWA Managed": 0, Adopted: 0 };
+    const counts = { ALL: ALL_SITES.length, Available: 0, "PMC Managed": 0, Adopted: 0 };
     for (const s of ALL_SITES) {
       if (counts[s.status] !== undefined) counts[s.status]++;
     }
@@ -772,13 +931,9 @@
     if (q) chips.push({ label: '“' + q + '”', clear: () => { els.searchInput.value = ""; els.searchClear.hidden = true; } });
     if (selectedStatus !== "ALL") chips.push({ label: selectedStatus, clear: () => { selectedStatus = "ALL"; setStatusChecked("ALL"); } });
     if (selectedZone !== "ALL") chips.push({ label: "Zone " + selectedZone, clear: () => { selectedZone = "ALL"; els.zoneSelect.value = "ALL"; } });
+    if (selectedConstituency !== "ALL") chips.push({ label: selectedConstituency, clear: () => { selectedConstituency = "ALL"; if (els.constituencySelect) els.constituencySelect.value = "ALL"; } });
     if (selectedWard !== "ALL") chips.push({ label: "Ward " + selectedWard, clear: () => { selectedWard = "ALL"; els.wardSelect.value = "ALL"; } });
-    if (selectedCategory !== "ALL") {
-      chips.push({
-        label: selectedCategory === "GREEN BELT" ? "Green belts" : "Parks",
-        clear: () => { selectedCategory = "ALL"; els.categorySelect.value = "ALL"; },
-      });
-    }
+    if (selectedCondition !== "ALL") chips.push({ label: "Condition: " + selectedCondition, clear: () => { selectedCondition = "ALL"; if (els.conditionSelect) els.conditionSelect.value = "ALL"; } });
 
     const frag = document.createDocumentFragment();
     for (const c of chips) {
@@ -799,8 +954,9 @@
     if (els.searchInput.value.trim()) n++;
     if (selectedStatus !== "ALL") n++;
     if (selectedZone !== "ALL") n++;
+    if (selectedConstituency !== "ALL") n++;
     if (selectedWard !== "ALL") n++;
-    if (selectedCategory !== "ALL") n++;
+    if (selectedCondition !== "ALL") n++;
     return n;
   }
 
@@ -923,7 +1079,18 @@
 
   function focusSiteOnMap(site) {
     if (!site) return;
+    if (site.coords_valid === false) {
+      showToast("Coordinates for " + site.name + " are pending verification.", "warn");
+      return;
+    }
     selectedId = site.id;
+
+    // If the active map layer chip would hide this site, switch to ALL so it shows immediately
+    if (selectedMapLayer !== "ALL" && site.maintained_by !== selectedMapLayer) {
+      selectedMapLayer = "ALL";
+      syncMapLayerChipUI();
+      renderMapMarkers();
+    }
 
     const needsViewSwitch = currentView !== "split" && currentView !== "map";
     if (needsViewSwitch) {
@@ -1020,6 +1187,142 @@
      ====================================================================== */
 
   const ZONE_COLORS = { A: "#1B5A39", B: "#A94E28", C: "#1E5E7E", D: "#6B4E8F" };
+  const MAINT_COLORS = {
+    MCL: "#1B5A39",
+    PMC: "#1E4E7E",
+    Unattended: "#B45309",
+    FOC: "#A94E28",
+    "Under Construction": "#6B4E8F",
+  };
+  const MAINT_CODES = {
+    MCL: "M",
+    PMC: "P",
+    Unattended: "!",
+    FOC: "A",
+    "Under Construction": "U",
+  };
+  const COND_COLORS = {
+    Good: "#1B5A39",
+    Better: "#0F766E",
+    Average: "#B45309",
+    Bad: "#B91C1C",
+    "Not Recorded": "#64748B",
+  };
+  const COND_CODES = {
+    Good: "G",
+    Better: "+",
+    Average: "~",
+    Bad: "B",
+    "Not Recorded": "?",
+  };
+
+  function mapLayerFilteredSites() {
+    if (selectedMapLayer === "ALL") return FILTERED_SITES;
+    return FILTERED_SITES.filter((s) => s.maintained_by === selectedMapLayer);
+  }
+
+  function updateMapLayerCounts() {
+    const counts = {
+      ALL: FILTERED_SITES.length,
+      MCL: 0,
+      PMC: 0,
+      Unattended: 0,
+      FOC: 0,
+      "Under Construction": 0,
+    };
+    let pendingCoords = 0;
+    for (const s of FILTERED_SITES) {
+      if (counts[s.maintained_by] !== undefined) counts[s.maintained_by]++;
+      if (s.coords_valid === false) pendingCoords++;
+    }
+    const set = (id, val) => {
+      const el = byId(id);
+      if (el) el.textContent = val.toLocaleString("en-IN");
+    };
+    set("mlcAll", counts.ALL);
+    set("mlcMcl", counts.MCL);
+    set("mlcPmc", counts.PMC);
+    set("mlcUnattended", counts.Unattended);
+    set("mlcFoc", counts.FOC);
+    set("mlcUc", counts["Under Construction"]);
+
+    if (els.gisPendingNote) {
+      els.gisPendingNote.textContent = pendingCoords > 0
+        ? pendingCoords + " park" + (pendingCoords === 1 ? "" : "s") + " pending GPS verification (shown in list/table only)."
+        : "";
+    }
+  }
+
+  function syncMapLayerChipUI() {
+    if (!els.mapLayerBar) return;
+    els.mapLayerBar.querySelectorAll("[data-map-layer]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.mapLayer === selectedMapLayer);
+    });
+  }
+
+  function syncMapColorBtnUI() {
+    [els.mapColorZoneBtn, els.mapColorMaintBtn, els.mapColorCondBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", btn.dataset.mode === mapColorMode ? "true" : "false");
+    });
+  }
+
+  function renderMapLegend() {
+    if (!els.mapLegend) return;
+    let items = [];
+    if (mapColorMode === "zone") {
+      items = [
+        { color: ZONE_COLORS.A, label: "Zone A" },
+        { color: ZONE_COLORS.B, label: "Zone B" },
+        { color: ZONE_COLORS.C, label: "Zone C" },
+        { color: ZONE_COLORS.D, label: "Zone D" },
+      ];
+    } else if (mapColorMode === "condition") {
+      items = [
+        { color: COND_COLORS.Good, label: "Good" },
+        { color: COND_COLORS.Better, label: "Better" },
+        { color: COND_COLORS.Average, label: "Average" },
+        { color: COND_COLORS.Bad, label: "Bad" },
+        { color: COND_COLORS["Not Recorded"], label: "Not Recorded" },
+      ];
+    } else {
+      items = [
+        { color: MAINT_COLORS.MCL, label: "MCL (Available)" },
+        { color: MAINT_COLORS.PMC, label: "PMC Managed" },
+        { color: MAINT_COLORS.Unattended, label: "Unattended" },
+        { color: MAINT_COLORS.FOC, label: "Adopted (FOC)" },
+        { color: MAINT_COLORS["Under Construction"], label: "Under Construction" },
+      ];
+    }
+    els.mapLegend.innerHTML = items.map((it) =>
+      `<span class="legend-chip"><span class="dot" style="background:${it.color}" aria-hidden="true"></span>${escapeHtml(it.label)}</span>`
+    ).join("");
+  }
+
+  function createPinIcon(s) {
+    let color = ZONE_COLORS[s.zone] || "#1B5A39";
+    let label = s.zone || "?";
+    if (mapColorMode === "maintained") {
+      color = MAINT_COLORS[s.maintained_by] || "#1B5A39";
+      label = MAINT_CODES[s.maintained_by] || "?";
+    } else if (mapColorMode === "condition") {
+      color = COND_COLORS[s.condition] || "#64748B";
+      label = COND_CODES[s.condition] || "?";
+    }
+    const isAvail = s.status === "Available";
+    const safeTitle = escapeHtml(s.name + " (" + s.id + ") — " + (s.agency || s.maintained_by));
+    const pinHtml =
+      `<div class="mcl-map-pin ${isAvail && mapColorMode !== "maintained" ? "is-available" : ""}" style="background-color:${color}" title="${safeTitle}">` +
+      `<span>${escapeHtml(label)}</span>` +
+      `</div>`;
+    return L.divIcon({
+      className: "leaflet-custom-marker",
+      html: pinHtml,
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
+      popupAnchor: [0, -12],
+    });
+  }
 
   function initGis() {
     if (map) return;
@@ -1060,40 +1363,33 @@
     }
 
     for (const s of ALL_SITES) {
-      const isAvail = s.status === "Available";
-      const pinHtml =
-        `<div class="mcl-map-pin mcl-map-pin--zone-${s.zone} ${isAvail ? 'is-available' : ''}" title="${s.name} (${s.id})">` +
-        `<span>${s.zone}</span>` +
-        `</div>`;
+      if (s.coords_valid === false || typeof s.lat !== "number" || typeof s.lng !== "number") {
+        continue;
+      }
 
-      const icon = L.divIcon({
-        className: "leaflet-custom-marker",
-        html: pinHtml,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-        popupAnchor: [0, -12],
-      });
-
-      const marker = L.marker([s.lat, s.lng], { icon: icon });
+      const marker = L.marker([s.lat, s.lng], { icon: createPinIcon(s) });
 
       const popupContent =
         `<div class="gis-popup">` +
         `  <div class="gis-popup__head">` +
-        `    <span class="tag tag--status ${statusTagClass(s.status)}">${s.status}</span>` +
-        `    <span class="gis-popup__id">${s.id}</span>` +
+        `    <span class="tag tag--status ${statusTagClass(s.status)}">${escapeHtml(displayStatusLabel(s))}</span>` +
+        `    <span class="gis-popup__id">${escapeHtml(s.id)}</span>` +
         `  </div>` +
-        `  <h4 class="gis-popup__name">${s.name}</h4>` +
+        `  <h4 class="gis-popup__name">${escapeHtml(s.name)}</h4>` +
+        `  <div class="gis-popup__agency">` +
+        `    <strong>Agency:</strong> ${escapeHtml(s.agency || s.maintained_by || "—")}` +
+        `  </div>` +
         `  <div class="gis-popup__meta">` +
-        `    <span><strong>Zone:</strong> ${s.zone}</span>` +
-        `    <span><strong>Ward:</strong> ${s.ward || '—'}</span>` +
-        `    <span><strong>Area:</strong> ${formatArea(s.area_sqm)}</span>` +
-        `    <span><strong>Footfall:</strong> ${s.footfall}/day</span>` +
+        `    <span><strong>Zone:</strong> ${escapeHtml(s.zone)}</span>` +
+        `    <span><strong>Ward:</strong> ${escapeHtml(s.ward || "—")}</span>` +
+        `    <span><strong>Area:</strong> ${escapeHtml(formatArea(s))}</span>` +
+        `    <span><strong>Condition:</strong> ${escapeHtml(s.condition || "—")}</span>` +
         `  </div>` +
         `  <div class="gis-popup__actions">` +
-        `    <button type="button" class="btn btn--secondary btn--sm" onclick="window.__portalOpenModal('${s.id}')">` +
+        `    <button type="button" class="btn btn--secondary btn--sm" onclick="window.__portalOpenModal('${escapeHtml(s.id)}')">` +
         `      Dossier` +
         `    </button>` +
-        `    <button type="button" class="btn btn--primary btn--sm" onclick="window.__portalOpenEoi('${s.id}')">` +
+        `    <button type="button" class="btn btn--primary btn--sm" onclick="window.__portalOpenEoi('${escapeHtml(s.id)}')">` +
         `      Adopt Park (EOI)` +
         `    </button>` +
         `  </div>` +
@@ -1115,24 +1411,33 @@
     }
   }
 
+  function refreshMarkerIcons() {
+    if (!map) return;
+    for (const s of ALL_SITES) {
+      const m = markersById[s.id];
+      if (m) m.setIcon(createPinIcon(s));
+    }
+  }
+
   function renderMapMarkers() {
     if (!map) return;
 
+    const sitesToShow = mapLayerFilteredSites().filter(
+      (s) => s.coords_valid !== false && markersById[s.id]
+    );
+
     if (markerCluster) {
       markerCluster.clearLayers();
-      const visible = FILTERED_SITES.map((s) => markersById[s.id]).filter(Boolean);
-      markerCluster.addLayers(visible);
+      markerCluster.addLayers(sitesToShow.map((s) => markersById[s.id]));
     } else {
       for (const id in markersById) {
         map.removeLayer(markersById[id]);
       }
-      FILTERED_SITES.forEach((s) => {
-        if (markersById[s.id]) map.addLayer(markersById[s.id]);
-      });
+      sitesToShow.forEach((s) => map.addLayer(markersById[s.id]));
     }
 
-    if (!selectedId && FILTERED_SITES.length > 0 && FILTERED_SITES.length < ALL_SITES.length) {
-      const latlngs = FILTERED_SITES.map((s) => [s.lat, s.lng]);
+    if (!selectedId && sitesToShow.length > 0 && sitesToShow.length < ALL_SITES.length) {
+      const latlngs = sitesToShow.map((s) => [s.lat, s.lng]);
       if (latlngs.length > 0) {
         map.fitBounds(latlngs, { padding: [30, 30], maxZoom: 15 });
       }
@@ -1204,45 +1509,79 @@
     els.modalId.textContent = "Municipal asset ID: " + site.id;
     els.modalTitle.textContent = site.name;
 
-    els.modalStatusBadge.textContent = site.status;
+    els.modalStatusBadge.textContent = displayStatusLabel(site);
     els.modalStatusBadge.className = "tag tag--status " + statusTagClass(site.status);
 
-    els.modalCategory.textContent = site.category === "GREEN BELT" ? "Green belt" : "Park";
     els.modalZone.textContent = "Zone " + site.zone;
     els.modalWard.textContent = site.ward ? "Ward " + site.ward : "Ward unspecified";
-    els.modalFootfall.textContent = site.footfall + " visitors/day";
+    if (els.modalConstituency) els.modalConstituency.textContent = site.constituency || "Constituency —";
+    if (els.modalCondition) {
+      els.modalCondition.textContent = "Condition: " + (site.condition || "Not Recorded");
+      els.modalCondition.className = "tag " + conditionTagClass(site.condition);
+    }
 
-    els.modalArea.textContent = site.area_sqm
-      ? Math.round(site.area_sqm).toLocaleString("en-IN") + " m² · " +
-        (site.area_sqm / SQM_PER_ACRE).toFixed(2) + " acres"
-      : "Area not recorded";
+    if (els.modalAddress) els.modalAddress.textContent = site.address || "Not recorded";
 
-    els.modalAuthority.textContent = site.authority;
-    els.modalContract.textContent = site.contract_end
-      ? "Under agreement until " + site.contract_end
-      : "Open for immediate adoption (CSR & Business)";
-    els.modalCoords.textContent =
-      site.lat.toFixed(6) + "° N, " + site.lng.toFixed(6) + "° E";
+    if (site.area_raw) {
+      els.modalArea.textContent = site.area_raw + " (raw entry — unit pending verification)";
+    } else if (typeof site.area_sqm === "number") {
+      els.modalArea.textContent =
+        Math.round(site.area_sqm).toLocaleString("en-IN") + " m² · " +
+        (site.area_sqm / SQM_PER_ACRE).toFixed(2) + " acres";
+    } else {
+      els.modalArea.textContent = "Area not recorded";
+    }
 
-    els.modalMapsLink.href =
-      "https://www.google.com/maps/search/?api=1&query=" + site.lat + "," + site.lng;
-    els.modalStreetViewLink.href =
-      "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + site.lat + "," + site.lng;
+    if (els.modalMaintainedBy) els.modalMaintainedBy.textContent = site.maintained_by || "—";
+    if (els.modalAgency) els.modalAgency.textContent = site.agency || site.maintained_by || "—";
 
-    renderModalImagery(site);
+    const hasValidCoords = site.coords_valid !== false && typeof site.lat === "number" && typeof site.lng === "number";
+    if (hasValidCoords) {
+      els.modalCoords.textContent =
+        site.lat.toFixed(6) + "° N, " + site.lng.toFixed(6) + "° E";
+      if (els.modalMapsLink) {
+        els.modalMapsLink.hidden = false;
+        els.modalMapsLink.href =
+          "https://www.google.com/maps/search/?api=1&query=" + site.lat + "," + site.lng;
+      }
+      if (els.modalStreetViewLink) {
+        els.modalStreetViewLink.href =
+          "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=" + site.lat + "," + site.lng;
+      }
+      if (els.modalLocateGis) els.modalLocateGis.hidden = false;
+      renderModalImagery(site);
+      focusMapOn(site);
+    } else {
+      els.modalCoords.textContent =
+        "Pending verification" + (site.lat != null && site.lng != null ? " (raw: " + site.lat + ", " + site.lng + ")" : "");
+      if (els.modalMapsLink) els.modalMapsLink.hidden = true;
+      if (els.modalStreetViewLink) els.modalStreetViewLink.hidden = true;
+      if (els.modalLocateGis) els.modalLocateGis.hidden = true;
+      renderModalImageryUnavailable();
+    }
 
     els.siteOfInterest.value =
       site.name + " (" + site.id + " · Ward " + (site.ward || "—") + " · Zone " + site.zone + ")";
 
     els.formHeading.textContent = "Applicant & park adoption details";
-    els.formSubtext.textContent =
-      site.status === "Available"
-        ? "This municipal asset is managed directly by MCL and is open for immediate CSR & business entity adoption."
-        : "This asset is currently under " + site.authority + " agreement (" +
-          (site.contract_end || "active") +
-          "). Expressions for co-development or renewal are accepted.";
-
-    focusMapOn(site);
+    if (site.maintained_by === "Unattended") {
+      els.formSubtext.textContent =
+        "This park is currently unattended and open for priority CSR or business adoption.";
+    } else if (site.maintained_by === "Under Construction") {
+      els.formSubtext.textContent =
+        "This park is currently under construction; advance expressions of interest are welcome.";
+    } else if (site.status === "Available") {
+      els.formSubtext.textContent =
+        "This park is managed by MCL and is open for immediate CSR & business entity adoption.";
+    } else if (site.status === "PMC Managed") {
+      els.formSubtext.textContent =
+        "This park is currently managed by " + (site.agency || "a PMC") +
+        " under the Park Management Committee model. Co-development proposals are accepted.";
+    } else {
+      els.formSubtext.textContent =
+        "This park is currently adopted (FOC) by " + (site.agency || "a partner agency") +
+        ". Expressions for co-development or future renewal are accepted.";
+    }
 
     // Populate complaint form context
     if (els.complaintParkId) els.complaintParkId.value = site.id;
@@ -1396,7 +1735,34 @@
     }
 
     // STRICT RULE: If Street View is available -> Street View; otherwise -> Satellite View
+    if (els.tabSatellite) {
+      els.tabSatellite.disabled = false;
+      els.tabSatellite.classList.remove("is-disabled");
+    }
     setImageryMode(hasSV ? "street" : "satellite");
+  }
+
+  function renderModalImageryUnavailable() {
+    currentModalSite = null;
+    if (els.tabStreetView) {
+      els.tabStreetView.disabled = true;
+      els.tabStreetView.classList.add("is-disabled");
+      els.tabStreetView.setAttribute("aria-selected", "false");
+      els.tabStreetView.classList.remove("is-active");
+    }
+    if (els.tabSatellite) {
+      els.tabSatellite.disabled = true;
+      els.tabSatellite.classList.add("is-disabled");
+      els.tabSatellite.setAttribute("aria-selected", "false");
+      els.tabSatellite.classList.remove("is-active");
+    }
+    if (els.streetViewFrame) {
+      els.streetViewFrame.hidden = true;
+      els.streetViewFrame.src = "about:blank";
+    }
+    if (els.modalMiniMap) els.modalMiniMap.hidden = true;
+    const badge = document.getElementById("modalImageryBadge");
+    if (badge) badge.textContent = "Location Pending Verification";
   }
 
   function renderGeneralEoi() {
@@ -1914,7 +2280,8 @@
 
   function buildImpactPanels() {
     buildZoneMeter();
-    buildFootfallMeter();
+    buildConditionMeter();
+    buildConstituencyMeter();
     buildFigureStack();
     if (window.Motion) {
       window.Motion.armMeters(document.getElementById("impact"));
@@ -1929,14 +2296,14 @@
     for (const s of ALL_SITES) {
       if (counts[s.zone] === undefined) continue;
       counts[s.zone]++;
-      acres[s.zone] += (s.area_sqm || 0) / SQM_PER_ACRE;
+      if (typeof s.area_sqm === "number") acres[s.zone] += s.area_sqm / SQM_PER_ACRE;
     }
 
     const max = Math.max(...Object.values(counts)) || 1;
     const rows = ["A", "B", "C", "D"].map((z, i) => ({
       variant: ["a", "b", "c", "d"][i],
       name: "Zone " + z,
-      value: counts[z].toLocaleString("en-IN") + " sites · " + acres[z].toFixed(0) + " ac",
+      value: counts[z].toLocaleString("en-IN") + " parks · " + acres[z].toFixed(0) + " ac",
       fill: counts[z] / max,
       index: i,
     }));
@@ -1944,34 +2311,63 @@
     els.meterZones.replaceChildren(buildMeterRows(rows));
   }
 
-  function buildFootfallMeter() {
-    if (!els.meterFootfall) return;
+  function buildConditionMeter() {
+    if (!els.meterCondition) return;
 
-    // Labels mirror the dataset's own footfall bands.
     const bands = [
-      { key: "200-500+", name: "High — 200 to 500+ daily" },
-      { key: "50-200", name: "Medium — 50 to 200 daily" },
-      { key: "0-50", name: "Local — under 50 daily" },
+      { key: "Good", name: "Good", variant: "a" },
+      { key: "Better", name: "Better", variant: "c" },
+      { key: "Average", name: "Average", variant: "b" },
+      { key: "Bad", name: "Bad", variant: "d" },
+      { key: "Not Recorded", name: "Not recorded", variant: "c" },
     ];
 
     const counts = Object.create(null);
-    for (const s of ALL_SITES) counts[s.footfall] = (counts[s.footfall] || 0) + 1;
+    for (const s of ALL_SITES) {
+      const k = s.condition || "Not Recorded";
+      counts[k] = (counts[k] || 0) + 1;
+    }
 
     const max = Math.max(...bands.map((b) => counts[b.key] || 0)) || 1;
-    const total = ALL_SITES.length;
+    const total = ALL_SITES.length || 1;
 
     const rows = bands.map((b, i) => {
       const n = counts[b.key] || 0;
       return {
-        variant: ["a", "b", "c"][i],
+        variant: b.variant,
         name: b.name,
-        value: n.toLocaleString("en-IN") + " sites · " + Math.round((n / total) * 100) + "%",
+        value: n.toLocaleString("en-IN") + " parks · " + Math.round((n / total) * 100) + "%",
         fill: n / max,
         index: i,
       };
     });
 
-    els.meterFootfall.replaceChildren(buildMeterRows(rows));
+    els.meterCondition.replaceChildren(buildMeterRows(rows));
+  }
+
+  function buildConstituencyMeter() {
+    if (!els.meterConstituency) return;
+
+    const counts = Object.create(null);
+    for (const s of ALL_SITES) {
+      if (!s.constituency) continue;
+      counts[s.constituency] = (counts[s.constituency] || 0) + 1;
+    }
+
+    const sorted = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+    const max = Math.max(...sorted.map((k) => counts[k])) || 1;
+    const total = ALL_SITES.length || 1;
+    const variants = ["a", "b", "c", "d"];
+
+    const rows = sorted.map((name, i) => ({
+      variant: variants[i % variants.length],
+      name,
+      value: counts[name].toLocaleString("en-IN") + " parks · " + Math.round((counts[name] / total) * 100) + "%",
+      fill: counts[name] / max,
+      index: i,
+    }));
+
+    els.meterConstituency.replaceChildren(buildMeterRows(rows));
   }
 
   function buildMeterRows(rows) {
@@ -2009,26 +2405,30 @@
   function buildFigureStack() {
     if (!els.figureStack) return;
 
-    let availableAcres = 0, availableCount = 0, largest = 0, totalAcres = 0;
+    let availableAcres = 0, availableCount = 0, largest = 0, totalAcres = 0, pmcCount = 0;
     const wards = new Set();
+    const constituencies = new Set();
 
     for (const s of ALL_SITES) {
-      const ac = (s.area_sqm || 0) / SQM_PER_ACRE;
+      const ac = typeof s.area_sqm === "number" ? s.area_sqm / SQM_PER_ACRE : 0;
       totalAcres += ac;
       if (s.ward) wards.add(s.ward);
+      if (s.constituency) constituencies.add(s.constituency);
       if (ac > largest) largest = ac;
       if (s.status === "Available") {
         availableCount++;
         availableAcres += ac;
+      } else if (s.status === "PMC Managed") {
+        pmcCount++;
       }
     }
 
     const figures = [
       { value: availableAcres.toFixed(1), unit: "acres", label: "Green cover open for immediate adoption" },
-      { value: (availableAcres / (availableCount || 1)).toFixed(2), unit: "acres", label: "Average size of an available site" },
-      { value: largest.toFixed(1), unit: "acres", label: "Largest single site in the register" },
-      { value: String(wards.size), unit: "wards", label: "Municipal wards covered across four zones" },
-      { value: totalAcres.toFixed(1), unit: "acres", label: "Total municipal green cover on record" },
+      { value: String(pmcCount), unit: "parks", label: "Currently maintained by PMCs" },
+      { value: largest.toFixed(1), unit: "acres", label: "Largest single park in the register" },
+      { value: String(wards.size), unit: "wards", label: "Covered across " + constituencies.size + " constituencies" },
+      { value: totalAcres.toFixed(1), unit: "acres", label: "Total municipal park area on record" },
     ];
 
     const frag = document.createDocumentFragment();
@@ -2119,9 +2519,37 @@
 
     // ---- Selects ----------------------------------------------------
     els.zoneSelect.addEventListener("change", (e) => { selectedZone = e.target.value; applyFilters(); });
+    if (els.constituencySelect) {
+      els.constituencySelect.addEventListener("change", (e) => { selectedConstituency = e.target.value; applyFilters(); });
+    }
     els.wardSelect.addEventListener("change", (e) => { selectedWard = e.target.value; applyFilters(); });
-    els.categorySelect.addEventListener("change", (e) => { selectedCategory = e.target.value; applyFilters(); });
+    if (els.conditionSelect) {
+      els.conditionSelect.addEventListener("change", (e) => { selectedCondition = e.target.value; applyFilters(); });
+    }
     els.sortSelect.addEventListener("change", () => applyFilters());
+
+    // ---- Map layer chips (All / MCL / PMC Managed / Unattended / FOC / UC) --
+    if (els.mapLayerBar) {
+      els.mapLayerBar.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-map-layer]");
+        if (!chip) return;
+        selectedMapLayer = chip.dataset.mapLayer;
+        syncMapLayerChipUI();
+        renderViews();
+        renderMapMarkers();
+      });
+    }
+
+    // ---- Map color-by mode (Zone / Management / Condition) ----------
+    [els.mapColorZoneBtn, els.mapColorMaintBtn, els.mapColorCondBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        mapColorMode = btn.dataset.mode;
+        syncMapColorBtnUI();
+        renderMapLegend();
+        refreshMarkerIcons();
+      });
+    });
 
     // ---- Reset filters ----------------------------------------------
     els.resetFilters.addEventListener("click", resetAllFilters);
