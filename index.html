@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
     crossorigin="">
-  <link rel="stylesheet" href="style.css?v=6.2">
+  <link rel="stylesheet" href="style.css?v=6.3">
 
   <script>
     /*
@@ -1674,6 +1674,36 @@
               </p>
             </div>
 
+            <div class="form-guidelines-box" role="region" aria-label="Park adoption policy guidelines">
+              <div class="form-guidelines-box__info">
+                <svg class="form-guidelines-box__icon" aria-hidden="true" focusable="false">
+                  <use href="#i-doc"></use>
+                </svg>
+                <div>
+                  <span class="form-guidelines-box__title">Park Adoption Guidelines (PDF · 335 KB)</span>
+                  <span class="form-guidelines-box__desc">Review eligibility, maintenance terms &amp; branding norms before applying.</span>
+                </div>
+              </div>
+              <div class="form-guidelines-box__actions">
+                <a href="MCL_Park_Adoption_Guidelines_final.pdf" target="_blank" rel="noopener noreferrer"
+                  class="btn btn--ghost btn--sm">
+                  <svg aria-hidden="true" focusable="false">
+                    <use href="#i-external"></use>
+                  </svg>
+                  <span>View</span>
+                  <span class="sr-only">guidelines PDF in a new tab</span>
+                </a>
+                <a href="MCL_Park_Adoption_Guidelines_final.pdf" download="MCL_Park_Adoption_Guidelines.pdf"
+                  class="btn btn--primary btn--sm">
+                  <svg aria-hidden="true" focusable="false">
+                    <use href="#i-download"></use>
+                  </svg>
+                  <span>Download</span>
+                  <span class="sr-only">guidelines PDF</span>
+                </a>
+              </div>
+            </div>
+
             <fieldset class="form-fieldset">
               <legend>1 · Applicant</legend>
 
@@ -1890,7 +1920,8 @@
                 <label for="declarationCheck">
                   I/We declare that the information provided is accurate and that this
                   expression is submitted for civic enhancement, urban greening, and public park
-                  stewardship in accordance with MCL guidelines.
+                  stewardship in accordance with <a href="MCL_Park_Adoption_Guidelines_final.pdf" target="_blank"
+                    rel="noopener noreferrer">MCL guidelines<span class="sr-only"> (PDF, opens in a new tab)</span></a>.
                 </label>
               </div>
             </fieldset>
