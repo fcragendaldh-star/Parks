@@ -1568,7 +1568,11 @@
       renderGeneralEoi();
     }
 
-    if (els.interestForm) els.interestForm.hidden = false;
+    if (els.interestForm) {
+      els.interestForm.hidden = false;
+      const oldErr = els.interestForm.querySelector(".form-submit-error");
+      if (oldErr) oldErr.remove();
+    }
     if (els.modalSuccessCard) els.modalSuccessCard.hidden = true;
     toggleCustomThemeInput();
 
@@ -2026,7 +2030,9 @@
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
       console.warn("Supabase database error:", res.status, errText);
-      throw new Error("Supabase insert returned status " + res.status);
+      const err = new Error("Supabase insert returned status " + res.status);
+      err.status = res.status;
+      throw err;
     }
 
     // return=minimal responds with 201 Created and an empty body, so anon
@@ -2194,7 +2200,7 @@
     });
 
     const siteObj = selectedId ? ALL_SITES.find((s) => s.id === selectedId) : null;
-    const appRef = generateAppRef(siteObj);
+    let appRef = generateAppRef(siteObj);
 
     // Optional document upload to Supabase Storage before DB insert
     let documentUrl = null;
@@ -2237,39 +2243,53 @@
       status: "Submitted"
     };
 
+    const existingSubmitErr = els.interestForm.querySelector(".form-submit-error");
+    if (existingSubmitErr) existingSubmitErr.remove();
+
     let supabaseSaved = false;
 
-    // --- 1. Supabase PostgreSQL submission ------------------------------
+    // --- 1. Supabase PostgreSQL submission (retry once on 409 ref collision) ---
     try {
       if (typeof SUPABASE_URL === "string" && SUPABASE_URL.trim() &&
           typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.trim()) {
-        const saved = await submitToSupabase(dbPayload);
-        if (saved) supabaseSaved = true;
+        try {
+          const saved = await submitToSupabase(dbPayload);
+          if (saved) supabaseSaved = true;
+        } catch (firstErr) {
+          if (firstErr && firstErr.status === 409) {
+            appRef = generateAppRef(siteObj);
+            dbPayload.application_reference = appRef;
+            const retried = await submitToSupabase(dbPayload);
+            if (retried) supabaseSaved = true;
+          } else {
+            throw firstErr;
+          }
+        }
       }
     } catch (dbErr) {
-      console.warn("Supabase database insert could not complete, falling back:", dbErr);
+      console.warn("Supabase database insert could not complete:", dbErr);
     }
 
-    // --- 2. Netlify Forms capture (fire and forget redundancy for Netlify hosting) ---
-    if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
-      try {
-        const formData = new FormData(els.interestForm);
-        formData.set("phone", phone);
-        formData.append("application_reference", appRef);
-        formData.append("is_priority_theme", isPriorityTheme ? "YES" : "NO");
-        if (documentUrl) formData.append("document_url", documentUrl);
-        fetch("/", {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams(formData).toString(),
-        }).catch(() => {});
-      } catch (err) {
-        /* Never block the applicant on the capture endpoint. */
-      }
-    }
-
-    // --- 3. UI Resolution: Show Official Receipt if saved to Database ---
+    // --- 2. UI Resolution: Show Official Receipt if saved to Database ---
     if (supabaseSaved) {
+      // Fire-and-forget Netlify Forms redundancy capture only after DB save succeeds.
+      if (window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+        try {
+          const formData = new FormData(els.interestForm);
+          formData.set("phone", phone);
+          formData.append("application_reference", appRef);
+          formData.append("is_priority_theme", isPriorityTheme ? "YES" : "NO");
+          if (documentUrl) formData.append("document_url", documentUrl);
+          fetch("/", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams(formData).toString(),
+          }).catch(() => {});
+        } catch (err) {
+          /* Never block the applicant on the capture endpoint. */
+        }
+      }
+
       submitting = false;
       els.submitBtn.classList.remove("is-busy");
       els.submitBtn.removeAttribute("aria-busy");
@@ -2299,60 +2319,30 @@
       return;
     }
 
-    // --- 4. Fallback (if Supabase not configured yet): mailto draft -----
-    const subject =
-      "[PARK ADOPTION / EOI] " + (isPriorityTheme ? "[PRIORITY THEME] " : "") +
-      theme + " - " + org + " (" + orgType + ") [Ref " + appRef + "]";
+    // --- 3. Failure state: keep form intact and ask applicant to retry --
+    submitting = false;
+    els.submitBtn.classList.remove("is-busy");
+    els.submitBtn.removeAttribute("aria-busy");
+    els.submitBtnLabel.textContent = originalLabel;
 
-    const body = [
-      "===============================================================",
-      "MUNICIPAL CORPORATION LUDHIANA - PARK ADOPTION & STEWARDSHIP (EOI)",
-      "Estate & Horticulture Wing",
-      "===============================================================",
-      "Application Reference: " + appRef,
-      "Date of Submission   : " + new Date().toLocaleString("en-IN"),
-      "Review Priority      : " + (isPriorityTheme
-        ? "HIGH PRIORITY (Theme-Based Innovation Allotment)"
-        : "Standard Civic Review"),
-      "",
-      "1. APPLICANT DETAILS:",
-      "   Organisation Name : " + org,
-      "   Applicant Category: " + orgType,
-      "   Authorized Person : " + contact + (role ? " (" + role + ")" : ""),
-      "   Email Address     : " + email,
-      "   Contact Number    : " + phone,
-      "",
-      "2. PROPOSAL & THEME DETAILS:",
-      "   Subject Site / Ref: " + site,
-      "   Theme Concept     : " + theme + (isPriorityTheme ? " [PRIORITY CONCEPT]" : ""),
-      "   Proposed Scope    : " + (scopes.join(", ") || "General Maintenance & Greening"),
-      "   Estimated Budget  : " + budget,
-      "   Proposed Tenure   : " + tenure,
-      "",
-      "3. IMPLEMENTATION & CONCEPT NOTES:",
-      "   " + (message || "Park greening & stewardship proposal as per MCL terms."),
-      "",
-      "---------------------------------------------------------------",
-      "Declaration: The applicant confirms the submission is authentic and",
-      "conforms to the MCL Public Park Adoption Policy.",
-      "===============================================================",
-    ].join("\n");
+    const errBox = document.createElement("div");
+    errBox.className = "form-submit-error";
+    errBox.setAttribute("role", "alert");
+    errBox.style.cssText =
+      "margin:0 0 0.875rem;padding:0.75rem 0.875rem;background:#fef2f2;border:1px solid #fecaca;" +
+      "border-left:3px solid #b91c1c;border-radius:var(--r-sm);color:#7f1d1d;" +
+      "font-size:var(--t-sm);line-height:1.5;";
+    errBox.innerHTML =
+      "<strong>Unable to submit your application right now.</strong> " +
+      "We apologise for the inconvenience. Please check your internet connection and click Submit to try again. " +
+      "Your details have been kept intact. If the problem continues, call the helpline on " +
+      '<a href="tel:+919086791867" style="color:#7f1d1d;font-weight:700;">90867-91867</a>.';
+    if (els.submitBtn && els.submitBtn.parentNode) {
+      els.submitBtn.parentNode.insertBefore(errBox, els.submitBtn);
+      errBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
 
-    const recipient = typeof CONTACT_EMAIL === "string" ? CONTACT_EMAIL : "";
-    window.location.href =
-      "mailto:" + recipient +
-      "?subject=" + encodeURIComponent(subject) +
-      "&body=" + encodeURIComponent(body);
-
-    showToast("Adoption proposal " + appRef + " recorded. Opening email draft…");
-
-    setTimeout(() => {
-      submitting = false;
-      els.submitBtn.classList.remove("is-busy");
-      els.submitBtn.removeAttribute("aria-busy");
-      els.submitBtnLabel.textContent = originalLabel;
-      closeModal();
-    }, 1200);
+    showToast("Could not submit your application. Please try again in a moment.", "warn");
   }
 
   /* ======================================================================
