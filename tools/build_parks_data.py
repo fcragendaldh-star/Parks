@@ -28,6 +28,15 @@ MATCH_RADIUS_METERS = 50.0
 LAT_MIN, LAT_MAX = 30.7, 31.1
 LNG_MIN, LNG_MAX = 75.6, 76.1
 
+# MCL-verified coordinate overrides for records with corrupted spreadsheet values
+COORDINATE_OVERRIDES = {
+    "MCL_0364": (30.89056, 75.78536),   # The Flower Dale Co
+    "MCL_0417": (30.88023, 75.79263),   # Park. J. Block Lodhi
+    "MCL_0528": (30.886498, 75.808611), # Park No-3 Opp.H.no-375
+    "MCL_0531": (30.882849, 75.805019), # Park No-3 Opp.H.no-108
+    "MCL_0962": (30.890289, 75.812070), # OPP. H.No 85 C-Block
+}
+
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 
 
@@ -173,23 +182,27 @@ def main():
         lat_raw, lng_raw = r[6], r[7]
         lat = lng = None
         coords_valid = False
-        try:
-            lat = float(lat_raw)
-            lng = float(lng_raw)
-            lng_fixed, was_fixed = fix_decimal_lng(lng)
-            if was_fixed:
-                decimal_fixed.append((site_id, name, lng_raw, lng_fixed))
-                lng = lng_fixed
-            if LAT_MIN <= lat <= LAT_MAX and LNG_MIN <= lng <= LNG_MAX:
-                coords_valid = True
-                lat = round(lat, 6)
-                lng = round(lng, 6)
-            else:
+        if site_id in COORDINATE_OVERRIDES:
+            lat, lng = COORDINATE_OVERRIDES[site_id]
+            coords_valid = True
+        else:
+            try:
+                lat = float(lat_raw)
+                lng = float(lng_raw)
+                lng_fixed, was_fixed = fix_decimal_lng(lng)
+                if was_fixed:
+                    decimal_fixed.append((site_id, name, lng_raw, lng_fixed))
+                    lng = lng_fixed
+                if LAT_MIN <= lat <= LAT_MAX and LNG_MIN <= lng <= LNG_MAX:
+                    coords_valid = True
+                    lat = round(lat, 6)
+                    lng = round(lng, 6)
+                else:
+                    invalid_coords.append((site_id, name, lat_raw, lng_raw))
+                    lat = round(lat, 6)
+                    lng = round(lng, 6)
+            except ValueError:
                 invalid_coords.append((site_id, name, lat_raw, lng_raw))
-                lat = round(lat, 6)
-                lng = round(lng, 6)
-        except ValueError:
-            invalid_coords.append((site_id, name, lat_raw, lng_raw))
 
         # Area (keep non-numeric raw values such as '2500U' untouched as area_raw)
         area_str = r[8]
