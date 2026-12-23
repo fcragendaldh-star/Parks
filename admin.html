@@ -3,18 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MCL Officer Portal · Park Adoption &amp; EOI Review</title>
+  <title>MCL Officer Portal | Park Adoption &amp; EOI Review</title>
   <meta name="robots" content="noindex, nofollow">
-  
+
   <link rel="icon" href="assets/logo.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;0,8..60,700;1,8..60,700&display=swap">
-  
-  <link rel="stylesheet" href="style.css?v=4.6">
+
+  <link rel="stylesheet" href="style.css?v=6.6">
 
   <style>
-    /* Admin specific layout styling */
     .admin-body {
       background: var(--paper);
       min-height: 100vh;
@@ -26,9 +25,10 @@
       border-bottom: 1px solid var(--rule);
       padding: 0.75rem clamp(1rem, 3vw, 2.5rem);
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem 1rem;
       position: sticky;
       top: 0;
       z-index: 100;
@@ -44,9 +44,11 @@
     .admin-nav__logo {
       width: 44px;
       height: 44px;
-      border-radius: var(--r-sm);
+      border-radius: 50%;
       object-fit: contain;
-      border: 1px solid var(--rule);
+      border: 1px solid var(--rule-strong);
+      background: #fff;
+      padding: 2px;
     }
     .admin-nav__title {
       font-family: var(--font-display);
@@ -64,8 +66,22 @@
     }
     .admin-nav__actions {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.625rem;
+    }
+    .admin-officer-pill {
+      font-family: var(--font-mono);
+      font-size: var(--t-xs);
+      color: var(--forest-900);
+      background: var(--forest-50);
+      border: 1px solid var(--forest-200);
+      border-radius: var(--r-pill);
+      padding: 0.25rem 0.625rem;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .admin-status-badge {
       display: inline-flex;
@@ -96,6 +112,96 @@
       border-radius: 50%;
       background: currentColor;
     }
+
+    /* Sign-in view */
+    .admin-login-wrap {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 2rem 1rem 3rem;
+    }
+    .admin-login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-top: 4px solid var(--forest-700);
+      border-radius: var(--r-md);
+      padding: 2rem 1.75rem;
+      box-shadow: var(--sh-3);
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+    .admin-login-card__head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+      text-align: center;
+    }
+    .admin-login-card__eyebrow {
+      font-family: var(--font-mono);
+      font-size: var(--t-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--terra-700);
+    }
+    .admin-login-card h1 {
+      font-size: var(--t-2xl);
+      color: var(--forest-900);
+      margin: 0;
+    }
+    .admin-login-card__sub {
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+    }
+    .admin-login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+    .admin-field label {
+      display: block;
+      font-size: var(--t-sm);
+      font-weight: 600;
+      color: var(--ink-1);
+      margin-bottom: 0.3125rem;
+    }
+    .admin-field input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.5625rem 0.75rem;
+      border: 1px solid var(--line-field);
+      border-radius: var(--r-sm);
+      background: var(--paper);
+      font-size: var(--t-base);
+    }
+    .admin-field input:focus {
+      outline: none;
+      border-color: var(--forest-600);
+      box-shadow: 0 0 0 3px var(--forest-100);
+      background: var(--surface);
+    }
+    .admin-login-error {
+      padding: 0.625rem 0.75rem;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: var(--r-sm);
+      color: #991b1b;
+      font-size: var(--t-sm);
+      line-height: 1.4;
+    }
+    .admin-login-foot {
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      text-align: center;
+      line-height: 1.5;
+      border-top: 1px solid var(--rule);
+      padding-top: 0.875rem;
+    }
+
+    /* Dashboard */
     .admin-main {
       flex: 1;
       max-width: 1400px;
@@ -108,7 +214,7 @@
     }
     .admin-kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 1rem;
     }
     .admin-kpi {
@@ -133,6 +239,7 @@
       font-weight: 700;
       color: var(--forest-900);
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
     .admin-controls {
       background: var(--surface);
@@ -155,7 +262,7 @@
     }
     .admin-search {
       position: relative;
-      min-width: 260px;
+      min-width: 240px;
       flex: 1;
     }
     .admin-search input {
@@ -217,6 +324,7 @@
       font-weight: 600;
       color: var(--forest-900);
       font-size: var(--t-xs);
+      white-space: nowrap;
     }
     .admin-table .org-name {
       font-weight: 700;
@@ -227,6 +335,25 @@
       font-size: var(--t-xs);
       color: var(--ink-3);
       display: block;
+    }
+    .pdf-link-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+      padding: 0.125rem 0.4375rem;
+      background: var(--forest-50);
+      border: 1px solid var(--forest-200);
+      border-radius: var(--r-xs);
+      color: var(--forest-800);
+      font-family: var(--font-mono);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .pdf-link-badge:hover {
+      background: var(--forest-100);
+      color: var(--forest-900);
     }
     .admin-select-status {
       padding: 0.3125rem 0.625rem;
@@ -239,8 +366,9 @@
     }
     .status--Submitted { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
     .status--Under-Review { background: #fef3c7; color: #92400e; border-color: #fde68a; }
-    .status--Inspection-Scheduled { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+    .status--Site-Inspection-Scheduled { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
     .status--Approved { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .status--On-Hold { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
     .status--Rejected { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
 
     /* Detail Modal */
@@ -258,21 +386,69 @@
       background: var(--surface);
       border-radius: var(--r-md);
       box-shadow: var(--sh-4);
-      max-width: 680px;
+      max-width: 720px;
       width: 100%;
-      max-height: 85vh;
+      max-height: 88vh;
       overflow-y: auto;
       padding: 1.75rem;
       display: flex;
       flex-direction: column;
-      gap: 1.25rem;
+      gap: 1.125rem;
     }
     .admin-modal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 1rem;
       border-bottom: 1px solid var(--rule);
       padding-bottom: 0.875rem;
+    }
+    .admin-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+      background: var(--paper-2);
+      padding: 1rem;
+      border-radius: var(--r-sm);
+      font-size: var(--t-sm);
+    }
+    .admin-detail-card {
+      border: 1px solid var(--rule);
+      padding: 1rem;
+      border-radius: var(--r-sm);
+      background: var(--surface);
+    }
+    .admin-detail-card--paper {
+      background: var(--paper);
+    }
+    .admin-detail-card h4 {
+      margin: 0 0 0.5rem 0;
+      color: var(--forest-900);
+      font-size: var(--t-base);
+    }
+    .admin-notes-box textarea {
+      width: 100%;
+      min-height: 88px;
+      padding: 0.625rem 0.75rem;
+      border: 1px solid var(--line-field);
+      border-radius: var(--r-sm);
+      font-family: var(--font-sans);
+      font-size: var(--t-sm);
+      background: var(--surface);
+      resize: vertical;
+    }
+    .admin-notes-box textarea:focus {
+      outline: none;
+      border-color: var(--forest-600);
+      box-shadow: 0 0 0 3px var(--forest-100);
+    }
+    .admin-notes-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.625rem;
     }
     .admin-empty-state {
       padding: 3.5rem 1.5rem;
@@ -288,22 +464,55 @@
       <img src="assets/logo.jpg" alt="MCL Seal" class="admin-nav__logo">
       <div>
         <div class="admin-nav__title">Municipal Corporation Ludhiana</div>
-        <div class="admin-nav__sub">Estate &amp; Horticulture Wing · Officer EOI Portal</div>
+        <div class="admin-nav__sub">Scrutiny Committee | Officer EOI Portal</div>
       </div>
     </a>
     <div class="admin-nav__actions">
       <span class="admin-status-badge is-offline" id="dbStatusBadge">
         <span class="admin-status-dot"></span>
-        <span id="dbStatusLabel">Checking Database…</span>
+        <span id="dbStatusLabel">Sign In Required</span>
       </span>
-      <a href="index.html" class="btn btn--secondary" style="font-size:var(--t-xs);padding:0.375rem 0.75rem;">
-        Public Portal
-      </a>
+      <span class="admin-officer-pill" id="officerEmailBadge" hidden></span>
+      <button type="button" class="btn btn--secondary btn--sm" id="btnSignOut" hidden>Sign Out</button>
+      <a href="index.html" class="btn btn--secondary btn--sm">Public Portal</a>
     </div>
   </nav>
 
-  <main class="admin-main">
-    
+  <!-- Officer Sign-In Screen (shown until authenticated) -->
+  <section class="admin-login-wrap" id="loginSection" aria-labelledby="loginTitle">
+    <div class="admin-login-card">
+      <div class="admin-login-card__head">
+        <span class="admin-login-card__eyebrow">Authorized Access Only</span>
+        <h1 id="loginTitle">Officer Sign In</h1>
+        <p class="admin-login-card__sub">Sign in with your MCL officer account to review Park Adoption EOI submissions.</p>
+      </div>
+
+      <div class="admin-login-error" id="loginError" role="alert" hidden></div>
+
+      <form class="admin-login-form" id="loginForm" autocomplete="on">
+        <div class="admin-field">
+          <label for="loginEmail">Officer email</label>
+          <input type="email" id="loginEmail" required autocomplete="username" placeholder="officer@example.com">
+        </div>
+        <div class="admin-field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password">
+        </div>
+        <button type="submit" class="btn btn--primary btn--block" id="btnLoginSubmit">
+          Sign In to Officer Portal
+        </button>
+      </form>
+
+      <p class="admin-login-foot">
+        No EOI records are loaded until authenticated.<br>
+        Contact the portal administrator if you need an officer account or password reset.
+      </p>
+    </div>
+  </section>
+
+  <!-- Authenticated Dashboard (hidden until login succeeds) -->
+  <main class="admin-main" id="dashboardSection" hidden>
+
     <!-- KPI Cards -->
     <div class="admin-kpis">
       <div class="admin-kpi">
@@ -311,7 +520,7 @@
         <div class="admin-kpi__value" id="kpiTotal">0</div>
       </div>
       <div class="admin-kpi">
-        <span class="admin-kpi__label">Under Review</span>
+        <span class="admin-kpi__label">Pending / Under Review</span>
         <div class="admin-kpi__value" id="kpiReview">0</div>
       </div>
       <div class="admin-kpi">
@@ -322,23 +531,28 @@
         <span class="admin-kpi__label">Approved Partnerships</span>
         <div class="admin-kpi__value" id="kpiApproved">0</div>
       </div>
+      <div class="admin-kpi">
+        <span class="admin-kpi__label">On Hold</span>
+        <div class="admin-kpi__value" id="kpiOnHold">0</div>
+      </div>
     </div>
 
     <!-- Filters & Action Bar -->
     <div class="admin-controls">
       <div class="admin-filters">
         <div class="admin-search">
-          <input type="text" id="adminSearchInput" placeholder="Search applicant, company, or reference…">
+          <input type="text" id="adminSearchInput" placeholder="Search applicant, park, ward, or reference...">
         </div>
-        <select id="adminStatusFilter">
+        <select id="adminStatusFilter" aria-label="Filter by status">
           <option value="ALL">All Statuses</option>
           <option value="Submitted">Submitted</option>
           <option value="Under Review">Under Review</option>
           <option value="Site Inspection Scheduled">Site Inspection Scheduled</option>
           <option value="Approved">Approved</option>
+          <option value="On Hold">On Hold</option>
           <option value="Rejected">Rejected</option>
         </select>
-        <select id="adminZoneFilter">
+        <select id="adminZoneFilter" aria-label="Filter by zone">
           <option value="ALL">All Zones</option>
           <option value="A">Zone A</option>
           <option value="B">Zone B</option>
@@ -348,10 +562,10 @@
       </div>
 
       <div style="display:flex;gap:0.5rem;">
-        <button type="button" class="btn btn--secondary" id="btnRefreshSubmissions" title="Reload from Database">
+        <button type="button" class="btn btn--secondary btn--sm" id="btnRefreshSubmissions" title="Reload from Database">
           Refresh
         </button>
-        <button type="button" class="btn btn--primary" id="btnExportAdminCsv">
+        <button type="button" class="btn btn--primary btn--sm" id="btnExportAdminCsv">
           Export CSV
         </button>
       </div>
@@ -363,7 +577,7 @@
         <thead>
           <tr>
             <th>Application Ref</th>
-            <th>Submission Date</th>
+            <th>Submitted</th>
             <th>Applicant Entity</th>
             <th>Subject Park / Asset</th>
             <th>Theme &amp; Budget</th>
@@ -374,7 +588,7 @@
         <tbody id="adminTableBody">
           <tr>
             <td colspan="7" class="admin-empty-state">
-              Connecting to Supabase PostgreSQL register…
+              Loading EOI submissions...
             </td>
           </tr>
         </tbody>
@@ -385,32 +599,52 @@
 
   <!-- Detail Modal -->
   <div class="admin-modal-overlay" id="detailModalOverlay" hidden>
-    <div class="admin-modal" id="detailModal">
+    <div class="admin-modal" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalAppRef">
       <div class="admin-modal-header">
         <h3 id="modalAppRef" style="font-family:var(--font-mono);font-size:1.125rem;margin:0;color:var(--forest-900);">Proposal Details</h3>
-        <button type="button" class="btn btn--secondary" id="btnCloseDetail" style="padding:0.25rem 0.5rem;font-size:var(--t-xs);">Close</button>
+        <button type="button" class="btn btn--secondary btn--sm" id="btnCloseDetail">Close</button>
       </div>
-      <div id="modalContent" style="display:flex;flex-direction:column;gap:1rem;">
-        <!-- Dynamic proposal inspection body -->
-      </div>
+      <div id="modalContent" style="display:flex;flex-direction:column;gap:1rem;"></div>
       <div style="display:flex;justify-content:flex-end;gap:0.75rem;border-top:1px solid var(--rule);padding-top:1rem;">
-        <button type="button" class="btn btn--secondary" id="btnCloseDetail2">Dismiss</button>
+        <button type="button" class="btn btn--secondary btn--sm" id="btnCloseDetail2">Dismiss</button>
       </div>
     </div>
   </div>
 
   <div class="toast" id="adminToast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Load Config -->
-  <script src="config.js?v=5.6"></script>
+  <script src="config.js?v=6.0"></script>
   <script>
     (function () {
+      "use strict";
+
+      const SESSION_KEY = "mcl_officer_session";
+      const VALID_STATUSES = [
+        "Submitted",
+        "Under Review",
+        "Site Inspection Scheduled",
+        "Approved",
+        "On Hold",
+        "Rejected"
+      ];
+
+      let session = null; // { access_token, expires_at, email }
       let allSubmissions = [];
       let filteredSubmissions = [];
+      let toastTimer = null;
 
       const els = {
         badge: document.getElementById("dbStatusBadge"),
         badgeLabel: document.getElementById("dbStatusLabel"),
+        officerBadge: document.getElementById("officerEmailBadge"),
+        signOutBtn: document.getElementById("btnSignOut"),
+        loginSection: document.getElementById("loginSection"),
+        loginForm: document.getElementById("loginForm"),
+        loginEmail: document.getElementById("loginEmail"),
+        loginPassword: document.getElementById("loginPassword"),
+        loginError: document.getElementById("loginError"),
+        loginBtn: document.getElementById("btnLoginSubmit"),
+        dashboardSection: document.getElementById("dashboardSection"),
         tbody: document.getElementById("adminTableBody"),
         search: document.getElementById("adminSearchInput"),
         statusFilter: document.getElementById("adminStatusFilter"),
@@ -421,6 +655,7 @@
         kpiReview: document.getElementById("kpiReview"),
         kpiInspections: document.getElementById("kpiInspections"),
         kpiApproved: document.getElementById("kpiApproved"),
+        kpiOnHold: document.getElementById("kpiOnHold"),
         modalOverlay: document.getElementById("detailModalOverlay"),
         modalContent: document.getElementById("modalContent"),
         modalAppRef: document.getElementById("modalAppRef"),
@@ -429,11 +664,13 @@
         toast: document.getElementById("adminToast")
       };
 
-      function showToast(msg) {
+      function showToast(msg, isWarn) {
         if (!els.toast) return;
+        clearTimeout(toastTimer);
+        els.toast.className = "toast" + (isWarn ? " toast--warn" : "");
         els.toast.textContent = msg;
         els.toast.hidden = false;
-        setTimeout(() => { els.toast.hidden = true; }, 3000);
+        toastTimer = setTimeout(() => { els.toast.hidden = true; }, 3500);
       }
 
       function hasConfig() {
@@ -441,66 +678,210 @@
                 typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.trim());
       }
 
-      async function fetchSubmissions() {
+      function baseUrl() {
+        return SUPABASE_URL.replace(/\/+$/, "");
+      }
+
+      function setStatusBadge(mode, label) {
+        els.badge.className = "admin-status-badge" + (mode ? " " + mode : "");
+        els.badgeLabel.textContent = label;
+      }
+
+      function showLoginError(msg) {
+        if (!msg) {
+          els.loginError.hidden = true;
+          els.loginError.textContent = "";
+          return;
+        }
+        els.loginError.textContent = msg;
+        els.loginError.hidden = false;
+      }
+
+      function saveSession(data) {
+        const expiresAt = data.expires_at
+          ? data.expires_at * 1000
+          : Date.now() + ((data.expires_in || 3600) * 1000);
+        session = {
+          access_token: data.access_token,
+          expires_at: expiresAt,
+          email: (data.user && data.user.email) ? data.user.email : "Officer"
+        };
+        try {
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+        } catch (e) { /* sessionStorage unavailable */ }
+      }
+
+      function loadSession() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.access_token || !parsed.expires_at) return null;
+          if (Date.now() > parsed.expires_at - 30000) {
+            sessionStorage.removeItem(SESSION_KEY);
+            return null;
+          }
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function clearSession() {
+        session = null;
+        allSubmissions = [];
+        filteredSubmissions = [];
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+        } catch (e) { /* ignore */ }
+      }
+
+      function showLoginView(message) {
+        els.loginSection.hidden = false;
+        els.dashboardSection.hidden = true;
+        els.officerBadge.hidden = true;
+        els.signOutBtn.hidden = true;
+        closeModal();
+        setStatusBadge("is-offline", "Sign In Required");
+        showLoginError(message || "");
+      }
+
+      function showDashboardView() {
+        els.loginSection.hidden = true;
+        els.dashboardSection.hidden = false;
+        els.officerBadge.textContent = session.email;
+        els.officerBadge.hidden = false;
+        els.signOutBtn.hidden = false;
+        showLoginError("");
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
         if (!hasConfig()) {
-          els.badge.className = "admin-status-badge is-offline";
-          els.badgeLabel.textContent = "Supabase API Keys Needed";
-          els.tbody.innerHTML = `
-            <tr>
-              <td colspan="7" class="admin-empty-state">
-                <h4 style="margin:0 0 0.5rem 0;color:var(--forest-900);">Database Configuration Required</h4>
-                <p style="margin:0 0 1rem 0;font-size:var(--t-sm);">Please enter your <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code> in <code>config.js</code> to link your PostgreSQL database.</p>
-                <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" class="btn btn--primary" style="display:inline-flex;font-size:var(--t-sm);">Open Supabase Dashboard</a>
-              </td>
-            </tr>`;
+          showLoginError("Supabase URL and anon key are missing in config.js.");
           return;
         }
 
-        els.badge.className = "admin-status-badge";
-        els.badgeLabel.textContent = "Connecting…";
+        const email = els.loginEmail.value.trim();
+        const password = els.loginPassword.value;
+        if (!email || !password) {
+          showLoginError("Please enter both email and password.");
+          return;
+        }
+
+        showLoginError("");
+        els.loginBtn.disabled = true;
+        els.loginBtn.textContent = "Signing in...";
 
         try {
-          const endpoint = SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/eoi_submissions?select=*&order=created_at.desc";
-          const res = await fetch(endpoint, {
+          const res = await fetch(baseUrl() + "/auth/v1/token?grant_type=password", {
+            method: "POST",
             headers: {
               "apikey": SUPABASE_ANON_KEY.trim(),
-              "Authorization": "Bearer " + SUPABASE_ANON_KEY.trim(),
               "Content-Type": "application/json"
-            }
+            },
+            body: JSON.stringify({ email, password })
           });
 
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.access_token) {
+            throw new Error(data.error_description || data.msg || "Invalid email or password.");
+          }
+
+          saveSession(data);
+          els.loginPassword.value = "";
+          showDashboardView();
+          await fetchSubmissions();
+        } catch (err) {
+          showLoginError(err.message || "Could not sign in. Check your credentials.");
+        } finally {
+          els.loginBtn.disabled = false;
+          els.loginBtn.textContent = "Sign In to Officer Portal";
+        }
+      }
+
+      async function handleSignOut() {
+        const token = session && session.access_token;
+        clearSession();
+        showLoginView("");
+        showToast("Signed out safely.");
+
+        if (token && hasConfig()) {
+          fetch(baseUrl() + "/auth/v1/logout", {
+            method: "POST",
+            headers: {
+              "apikey": SUPABASE_ANON_KEY.trim(),
+              "Authorization": "Bearer " + token
+            }
+          }).catch(() => {});
+        }
+      }
+
+      function authHeaders(extra) {
+        return Object.assign({
+          "apikey": SUPABASE_ANON_KEY.trim(),
+          "Authorization": "Bearer " + session.access_token,
+          "Content-Type": "application/json"
+        }, extra || {});
+      }
+
+      function handleAuthExpired() {
+        clearSession();
+        showLoginView("Your session expired. Please sign in again.");
+      }
+
+      async function fetchSubmissions() {
+        if (!session || !session.access_token) {
+          showLoginView("");
+          return;
+        }
+        if (!hasConfig()) {
+          setStatusBadge("is-offline", "Config Missing");
+          return;
+        }
+
+        setStatusBadge("", "Loading...");
+
+        try {
+          const endpoint = baseUrl() + "/rest/v1/eoi_submissions?select=*&order=created_at.desc";
+          const res = await fetch(endpoint, { headers: authHeaders() });
+
+          if (res.status === 401 || res.status === 403) {
+            handleAuthExpired();
+            return;
+          }
           if (!res.ok) {
             throw new Error("HTTP " + res.status);
           }
 
           allSubmissions = await res.json();
-          els.badge.className = "admin-status-badge is-online";
-          els.badgeLabel.textContent = "Database Connected";
+          setStatusBadge("is-online", "Connected");
           applyAdminFilters();
         } catch (err) {
           console.error("Database fetch error:", err);
-          els.badge.className = "admin-status-badge is-offline";
-          els.badgeLabel.textContent = "Connection Error";
-          els.tbody.innerHTML = `
-            <tr>
-              <td colspan="7" class="admin-empty-state">
-                <p style="color:var(--terra-700);margin:0 0 0.5rem 0;font-weight:600;">Failed to connect to Supabase PostgreSQL table.</p>
-                <p style="font-size:var(--t-sm);margin:0;">Make sure you have run the migration in <code>supabase-schema.sql</code> and that your RLS policies are enabled.</p>
-              </td>
-            </tr>`;
+          setStatusBadge("is-offline", "Connection Error");
+          els.tbody.innerHTML =
+            '<tr><td colspan="7" class="admin-empty-state">' +
+            '<p style="color:var(--terra-700);margin:0 0 0.5rem 0;font-weight:600;">Failed to load submissions from Supabase.</p>' +
+            '<p style="font-size:var(--t-sm);margin:0;">Check your connection and click Refresh.</p>' +
+            '</td></tr>';
         }
       }
 
       function updateKpis() {
-        const total = allSubmissions.length;
-        const review = allSubmissions.filter(s => s.status === "Under Review" || s.status === "Submitted").length;
-        const inspect = allSubmissions.filter(s => s.status === "Site Inspection Scheduled").length;
-        const approved = allSubmissions.filter(s => s.status === "Approved").length;
-
-        els.kpiTotal.textContent = total;
-        els.kpiReview.textContent = review;
-        els.kpiInspections.textContent = inspect;
-        els.kpiApproved.textContent = approved;
+        els.kpiTotal.textContent = allSubmissions.length;
+        els.kpiReview.textContent = allSubmissions.filter(
+          (s) => s.status === "Under Review" || s.status === "Submitted"
+        ).length;
+        els.kpiInspections.textContent = allSubmissions.filter(
+          (s) => s.status === "Site Inspection Scheduled"
+        ).length;
+        els.kpiApproved.textContent = allSubmissions.filter(
+          (s) => s.status === "Approved"
+        ).length;
+        els.kpiOnHold.textContent = allSubmissions.filter(
+          (s) => s.status === "On Hold"
+        ).length;
       }
 
       function applyAdminFilters() {
@@ -508,7 +889,7 @@
         const stat = els.statusFilter.value;
         const zone = els.zoneFilter.value;
 
-        filteredSubmissions = allSubmissions.filter(s => {
+        filteredSubmissions = allSubmissions.filter((s) => {
           if (stat !== "ALL" && s.status !== stat) return false;
           if (zone !== "ALL" && (s.zone || "").toUpperCase() !== zone) return false;
           if (q) {
@@ -518,8 +899,10 @@
               s.contact_person,
               s.park_name,
               s.park_id,
+              s.ward ? "ward " + s.ward : "",
               s.email,
-              s.phone
+              s.phone,
+              s.officer_notes
             ].join(" ").toLowerCase();
             if (!haystack.includes(q)) return false;
           }
@@ -532,135 +915,203 @@
 
       function renderAdminTable() {
         if (!filteredSubmissions.length) {
-          els.tbody.innerHTML = `
-            <tr>
-              <td colspan="7" class="admin-empty-state">
-                No Expression of Interest submissions found matching the selected filters.
-              </td>
-            </tr>`;
+          els.tbody.innerHTML =
+            '<tr><td colspan="7" class="admin-empty-state">' +
+            'No Expression of Interest submissions match the selected filters.' +
+            '</td></tr>';
           return;
         }
 
-        els.tbody.innerHTML = filteredSubmissions.map(s => {
+        els.tbody.innerHTML = filteredSubmissions.map((s) => {
           const dateStr = s.created_at ? new Date(s.created_at).toLocaleDateString("en-IN", {
             day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-          }) : "—";
+          }) : "N/A";
 
-          const statusClass = "status--" + (s.status || "Submitted").replace(/\s+/g, "-");
+          const statusVal = VALID_STATUSES.includes(s.status) ? s.status : "Submitted";
+          const statusClass = "status--" + statusVal.replace(/\s+/g, "-");
+          const pdfHref = safeUrl(s.document_url);
+          const optionsHtml = VALID_STATUSES.map(
+            (st) => '<option value="' + escapeHtml(st) + '"' + (st === statusVal ? " selected" : "") + '>' + escapeHtml(st) + '</option>'
+          ).join("");
 
-          return `
-            <tr data-id="${s.id}">
-              <td><span class="ref-badge">${escapeHtml(s.application_reference)}</span></td>
-              <td style="font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;">${dateStr}</td>
-              <td>
-                <span class="org-name">${escapeHtml(s.organization)}</span>
-                <span class="signatory-sub">${escapeHtml(s.contact_person)} (${escapeHtml(s.contact_role || "Signatory")}) · ${escapeHtml(s.phone)}</span>
-              </td>
-              <td>
-                <strong style="color:var(--forest-900);">${escapeHtml(s.park_name || "General EOI")}</strong>
-                ${s.park_id ? `<span style="font-family:var(--font-mono);font-size:var(--t-xs);color:var(--ink-3);display:block;">${escapeHtml(s.park_id)} · Zone ${escapeHtml(s.zone || "—")}</span>` : ""}
-              </td>
-              <td>
-                <div style="font-weight:600;font-size:var(--t-xs);">${escapeHtml(s.theme_concept)}</div>
-                <div style="font-size:var(--t-xs);color:var(--ink-3);">${escapeHtml(s.budget_range || "—")} · ${escapeHtml(s.adoption_tenure || "—")}</div>
-              </td>
-              <td>
-                <select class="admin-select-status ${statusClass}" data-action="status-change">
-                  <option value="Submitted" ${s.status === "Submitted" ? "selected" : ""}>Submitted</option>
-                  <option value="Under Review" ${s.status === "Under Review" ? "selected" : ""}>Under Review</option>
-                  <option value="Site Inspection Scheduled" ${s.status === "Site Inspection Scheduled" ? "selected" : ""}>Site Inspection Scheduled</option>
-                  <option value="Approved" ${s.status === "Approved" ? "selected" : ""}>Approved</option>
-                  <option value="Rejected" ${s.status === "Rejected" ? "selected" : ""}>Rejected</option>
-                </select>
-              </td>
-              <td>
-                <button type="button" class="btn btn--secondary" data-action="view-detail" style="font-size:var(--t-xs);padding:0.25rem 0.5rem;white-space:nowrap;">
-                  View Dossier
-                </button>
-              </td>
-            </tr>
-          `;
+          return (
+            '<tr data-id="' + escapeHtml(s.id) + '">' +
+              '<td>' +
+                '<span class="ref-badge">' + escapeHtml(s.application_reference) + '</span>' +
+                (pdfHref ? '<br><a class="pdf-link-badge" href="' + escapeHtml(pdfHref) + '" target="_blank" rel="noopener noreferrer">PDF Attached</a>' : '') +
+              '</td>' +
+              '<td style="font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;">' + escapeHtml(dateStr) + '</td>' +
+              '<td>' +
+                '<span class="org-name">' + escapeHtml(s.organization) + '</span>' +
+                '<span class="signatory-sub">' + escapeHtml(s.contact_person) + ' (' + escapeHtml(s.contact_role || "Signatory") + ') | ' + escapeHtml(s.phone) + '</span>' +
+              '</td>' +
+              '<td>' +
+                '<strong style="color:var(--forest-900);">' + escapeHtml(s.park_name || "General EOI") + '</strong>' +
+                (s.park_id
+                  ? '<span style="font-family:var(--font-mono);font-size:var(--t-xs);color:var(--ink-3);display:block;">' +
+                      escapeHtml(s.park_id) + ' | Zone ' + escapeHtml(s.zone || "N/A") +
+                      (s.ward ? ' | Ward ' + escapeHtml(s.ward) : '') +
+                    '</span>'
+                  : '') +
+              '</td>' +
+              '<td>' +
+                '<div style="font-weight:600;font-size:var(--t-xs);">' + escapeHtml(s.theme_concept) + '</div>' +
+                '<div style="font-size:var(--t-xs);color:var(--ink-3);">' + escapeHtml(s.budget_range || "N/A") + ' | ' + escapeHtml(s.adoption_tenure || "N/A") + '</div>' +
+              '</td>' +
+              '<td>' +
+                '<select class="admin-select-status ' + statusClass + '" data-action="status-change" aria-label="Status for ' + escapeHtml(s.application_reference) + '">' +
+                  optionsHtml +
+                '</select>' +
+              '</td>' +
+              '<td>' +
+                '<button type="button" class="btn btn--secondary btn--sm" data-action="view-detail" style="white-space:nowrap;">View Dossier</button>' +
+              '</td>' +
+            '</tr>'
+          );
         }).join("");
       }
 
-      async function updateStatus(id, newStatus) {
-        if (!hasConfig()) return;
+      async function patchSubmission(id, fields, successMsg) {
+        if (!session || !session.access_token) {
+          handleAuthExpired();
+          return null;
+        }
         try {
-          const endpoint = SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/eoi_submissions?id=eq." + encodeURIComponent(id);
-          const res = await fetch(endpoint, {
-            method: "PATCH",
-            headers: {
-              "apikey": SUPABASE_ANON_KEY.trim(),
-              "Authorization": "Bearer " + SUPABASE_ANON_KEY.trim(),
-              "Content-Type": "application/json",
-              "Prefer": "return=representation"
-            },
-            body: JSON.stringify({
-              status: newStatus,
-              reviewed_at: new Date().toISOString()
-            })
+          const endpoint = baseUrl() + "/rest/v1/eoi_submissions?id=eq." + encodeURIComponent(id);
+          const payload = Object.assign({}, fields, {
+            reviewed_by: session.email,
+            reviewed_at: new Date().toISOString()
           });
 
-          if (res.ok) {
-            const item = allSubmissions.find(s => s.id === id);
-            if (item) item.status = newStatus;
-            showToast("Status updated to: " + newStatus);
-            applyAdminFilters();
-          } else {
-            showToast("Could not update status. Check permissions.");
+          const res = await fetch(endpoint, {
+            method: "PATCH",
+            headers: authHeaders({ "Prefer": "return=representation" }),
+            body: JSON.stringify(payload)
+          });
+
+          if (res.status === 401 || res.status === 403) {
+            handleAuthExpired();
+            return null;
           }
+          if (!res.ok) {
+            throw new Error("HTTP " + res.status);
+          }
+
+          const rows = await res.json();
+          const updated = Array.isArray(rows) ? rows[0] : rows;
+          const idx = allSubmissions.findIndex((s) => s.id === id);
+          if (idx !== -1 && updated) {
+            allSubmissions[idx] = updated;
+          }
+          showToast(successMsg);
+          applyAdminFilters();
+          return updated;
         } catch (err) {
-          showToast("Network error updating status.");
+          console.error("Update error:", err);
+          showToast("Could not save changes. Please retry.", true);
+          return null;
         }
       }
 
       function openDetail(id) {
-        const item = allSubmissions.find(s => s.id === id);
+        const item = allSubmissions.find((s) => s.id === id);
         if (!item) return;
 
         els.modalAppRef.textContent = "Proposal Dossier: " + item.application_reference;
         const scopes = Array.isArray(item.scope) && item.scope.length ? item.scope.join(", ") : "None specified";
+        const pdfHref = safeUrl(item.document_url);
+        const reviewedMeta = item.reviewed_at
+          ? "Last updated by " + escapeHtml(item.reviewed_by || "Officer") + " on " +
+            escapeHtml(new Date(item.reviewed_at).toLocaleString("en-IN"))
+          : "Not yet reviewed.";
 
-        els.modalContent.innerHTML = `
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;background:var(--paper-2);padding:1rem;border-radius:var(--r-sm);font-size:var(--t-sm);">
-            <div><strong>Organization:</strong> ${escapeHtml(item.organization)}</div>
-            <div><strong>Entity Type:</strong> ${escapeHtml(item.org_type)}</div>
-            <div><strong>Authorized Signatory:</strong> ${escapeHtml(item.contact_person)} (${escapeHtml(item.contact_role)})</div>
-            <div><strong>Phone Number:</strong> ${escapeHtml(item.phone)}</div>
-            <div><strong>Email Address:</strong> <a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a></div>
-            <div><strong>Submission Date:</strong> ${new Date(item.created_at).toLocaleString("en-IN")}</div>
-          </div>
+        els.modalContent.innerHTML =
+          '<div class="admin-detail-grid">' +
+            '<div><strong>Organization:</strong> ' + escapeHtml(item.organization) + '</div>' +
+            '<div><strong>Entity Type:</strong> ' + escapeHtml(item.org_type) + '</div>' +
+            '<div><strong>Signatory:</strong> ' + escapeHtml(item.contact_person) + ' (' + escapeHtml(item.contact_role) + ')</div>' +
+            '<div><strong>Phone:</strong> ' + escapeHtml(item.phone) + '</div>' +
+            '<div><strong>Email:</strong> <a href="mailto:' + escapeHtml(item.email) + '">' + escapeHtml(item.email) + '</a></div>' +
+            '<div><strong>Submitted:</strong> ' + escapeHtml(new Date(item.created_at).toLocaleString("en-IN")) + '</div>' +
+          '</div>' +
 
-          <div style="border:1px solid var(--rule);padding:1rem;border-radius:var(--r-sm);">
-            <h4 style="margin:0 0 0.5rem 0;color:var(--forest-900);">Proposal &amp; Green Scope</h4>
-            <p style="margin:0 0 0.5rem 0;"><strong>Target Site:</strong> ${escapeHtml(item.park_name)} ${item.park_id ? `(${escapeHtml(item.park_id)} · Ward ${escapeHtml(item.ward || "—")})` : "(City-Wide)"}</p>
-            <p style="margin:0 0 0.5rem 0;"><strong>Theme Concept:</strong> ${escapeHtml(item.theme_concept)} ${item.is_priority_theme ? `<span class="tag tag--priority">Priority</span>` : ""}</p>
-            <p style="margin:0 0 0.5rem 0;"><strong>Indicative Budget:</strong> ${escapeHtml(item.budget_range || "—")} | <strong>Tenure:</strong> ${escapeHtml(item.adoption_tenure || "—")}</p>
-            <p style="margin:0;"><strong>Scope Checklist:</strong> ${escapeHtml(scopes)}</p>
-          </div>
+          '<div class="admin-detail-card">' +
+            '<h4>Proposal &amp; Green Scope</h4>' +
+            '<p style="margin:0 0 0.5rem 0;"><strong>Target Site:</strong> ' + escapeHtml(item.park_name || "City-Wide") +
+              (item.park_id ? ' (' + escapeHtml(item.park_id) + ' | Ward ' + escapeHtml(item.ward || "N/A") + ' | Zone ' + escapeHtml(item.zone || "N/A") + ')' : ' (City-Wide)') +
+            '</p>' +
+            '<p style="margin:0 0 0.5rem 0;"><strong>Theme Concept:</strong> ' + escapeHtml(item.theme_concept) +
+              (item.is_priority_theme ? ' <span class="tag tag--priority">Priority</span>' : '') +
+            '</p>' +
+            '<p style="margin:0 0 0.5rem 0;"><strong>Indicative Budget:</strong> ' + escapeHtml(item.budget_range || "N/A") +
+              ' | <strong>Tenure:</strong> ' + escapeHtml(item.adoption_tenure || "N/A") +
+            '</p>' +
+            '<p style="margin:0;"><strong>Scope Checklist:</strong> ' + escapeHtml(scopes) + '</p>' +
+          '</div>' +
 
-          <div style="border:1px solid var(--rule);padding:1rem;border-radius:var(--r-sm);background:var(--paper);">
-            <h4 style="margin:0 0 0.5rem 0;color:var(--forest-900);">Applicant Notes &amp; Implementation Plan</h4>
-            <p style="margin:0;font-size:var(--t-sm);color:var(--ink-1);line-height:1.6;white-space:pre-wrap;">${escapeHtml(item.message || "No additional notes provided by applicant.")}</p>
-          </div>
-        `;
+          '<div class="admin-detail-card">' +
+            '<h4>Supporting Proposal Document (PDF)</h4>' +
+            (pdfHref
+              ? '<a href="' + escapeHtml(pdfHref) + '" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm">Open Attached PDF</a>'
+              : '<p style="margin:0;font-size:var(--t-sm);color:var(--ink-3);">No PDF uploaded with this application.</p>') +
+          '</div>' +
+
+          '<div class="admin-detail-card admin-detail-card--paper">' +
+            '<h4>Applicant Notes &amp; Implementation Plan</h4>' +
+            '<p style="margin:0;font-size:var(--t-sm);color:var(--ink-1);line-height:1.6;white-space:pre-wrap;">' +
+              escapeHtml(item.message || "No additional notes provided by applicant.") +
+            '</p>' +
+          '</div>' +
+
+          '<div class="admin-detail-card admin-notes-box">' +
+            '<h4>Scrutiny Committee Officer Notes</h4>' +
+            '<textarea id="modalOfficerNotes" maxlength="2000" placeholder="Record inspection findings, committee remarks, or follow-up actions...">' +
+              escapeHtml(item.officer_notes || "") +
+            '</textarea>' +
+            '<div class="admin-notes-meta">' +
+              '<span style="font-size:var(--t-xs);color:var(--ink-3);">' + reviewedMeta + '</span>' +
+              '<button type="button" class="btn btn--primary btn--sm" id="btnSaveOfficerNotes" data-id="' + escapeHtml(item.id) + '">Save Notes</button>' +
+            '</div>' +
+          '</div>';
+
+        const saveBtn = document.getElementById("btnSaveOfficerNotes");
+        const notesEl = document.getElementById("modalOfficerNotes");
+        if (saveBtn && notesEl) {
+          saveBtn.addEventListener("click", async () => {
+            saveBtn.disabled = true;
+            saveBtn.textContent = "Saving...";
+            const updated = await patchSubmission(
+              item.id,
+              { officer_notes: notesEl.value.trim() || null },
+              "Officer notes saved."
+            );
+            if (updated) {
+              openDetail(item.id);
+            } else {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Save Notes";
+            }
+          });
+        }
 
         els.modalOverlay.hidden = false;
       }
 
       function exportToCsv() {
-        if (!allSubmissions.length) {
-          showToast("No data to export.");
+        const list = filteredSubmissions.length ? filteredSubmissions : allSubmissions;
+        if (!list.length) {
+          showToast("No data to export.", true);
           return;
         }
 
         const headers = [
           "Application Ref", "Submission Date", "Park ID", "Park Name", "Zone", "Ward",
           "Organization", "Entity Type", "Signatory", "Designation", "Email", "Phone",
-          "Theme Concept", "Budget Range", "Tenure", "Scope", "Status", "Notes"
+          "Theme Concept", "Budget Range", "Tenure", "Scope", "Status",
+          "Document URL", "Applicant Notes", "Officer Notes", "Reviewed By", "Reviewed At"
         ];
 
-        const rows = allSubmissions.map(s => [
+        const rows = list.map((s) => [
           s.application_reference,
           s.created_at,
           s.park_id || "",
@@ -678,22 +1129,26 @@
           s.adoption_tenure || "",
           Array.isArray(s.scope) ? s.scope.join("; ") : "",
           s.status || "Submitted",
-          (s.message || "").replace(/[\r\n]+/g, " ")
+          s.document_url || "",
+          (s.message || "").replace(/[\r\n]+/g, " "),
+          (s.officer_notes || "").replace(/[\r\n]+/g, " "),
+          s.reviewed_by || "",
+          s.reviewed_at || ""
         ]);
 
         const csvContent = [
           headers.map(csvEscape).join(","),
-          ...rows.map(r => r.map(csvEscape).join(","))
+          ...rows.map((r) => r.map(csvEscape).join(","))
         ].join("\r\n");
 
         const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "MCL_Park_Adoption_EOI_Register_" + new Date().toISOString().slice(0,10) + ".csv";
+        a.download = "MCL_Park_Adoption_EOI_Register_" + new Date().toISOString().slice(0, 10) + ".csv";
         a.click();
         URL.revokeObjectURL(url);
-        showToast("CSV register exported successfully.");
+        showToast("Exported " + list.length + " record(s) to CSV.");
       }
 
       function csvEscape(val) {
@@ -704,8 +1159,15 @@
         return s;
       }
 
+      function safeUrl(raw) {
+        if (!raw || typeof raw !== "string") return "";
+        const trimmed = raw.trim();
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        return "";
+      }
+
       function escapeHtml(str) {
-        if (!str) return "";
+        if (str == null) return "";
         return String(str)
           .replace(/&/g, "&amp;")
           .replace(/</g, "&lt;")
@@ -714,7 +1176,13 @@
           .replace(/'/g, "&#039;");
       }
 
+      function closeModal() {
+        els.modalOverlay.hidden = true;
+      }
+
       // Events
+      els.loginForm.addEventListener("submit", handleLogin);
+      els.signOutBtn.addEventListener("click", handleSignOut);
       els.search.addEventListener("input", applyAdminFilters);
       els.statusFilter.addEventListener("change", applyAdminFilters);
       els.zoneFilter.addEventListener("change", applyAdminFilters);
@@ -723,34 +1191,41 @@
 
       els.tbody.addEventListener("click", (e) => {
         const tr = e.target.closest("tr");
-        if (!tr) return;
-        const id = tr.dataset.id;
-        if (!id) return;
-
+        if (!tr || !tr.dataset.id) return;
         if (e.target.closest("[data-action='view-detail']")) {
-          openDetail(id);
+          openDetail(tr.dataset.id);
         }
       });
 
       els.tbody.addEventListener("change", (e) => {
         const tr = e.target.closest("tr");
-        if (!tr) return;
-        const id = tr.dataset.id;
+        if (!tr || !tr.dataset.id) return;
         if (e.target.matches("[data-action='status-change']")) {
-          updateStatus(id, e.target.value);
+          patchSubmission(
+            tr.dataset.id,
+            { status: e.target.value },
+            "Status updated to: " + e.target.value
+          );
         }
       });
 
-      function closeModal() {
-        els.modalOverlay.hidden = true;
-      }
       els.closeDetailBtn.addEventListener("click", closeModal);
       els.closeDetailBtn2.addEventListener("click", closeModal);
       els.modalOverlay.addEventListener("click", (e) => {
         if (e.target === els.modalOverlay) closeModal();
       });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !els.modalOverlay.hidden) closeModal();
+      });
 
-      fetchSubmissions();
+      // Boot: restore session only if still valid; never query DB before login.
+      session = loadSession();
+      if (session) {
+        showDashboardView();
+        fetchSubmissions();
+      } else {
+        showLoginView("");
+      }
     })();
   </script>
 </body>
