@@ -21,7 +21,7 @@ Static site — plain HTML5, CSS3, and ES6. No build step, no framework, no npm 
 | `admin.html` | Officer EOI review dashboard (blocked from public web access via `_redirects`) |
 | `404.html` | Custom 404 page used for missing routes and blocked internal files |
 | `parks_data.json` | Live dataset: **1,045** normalized park records consumed by `script.js` |
-| `MCL_Park_Adoption_Guidelines_final.pdf` | Official Park Adoption Guidelines PDF (335 KB), linked for View/Download inside the EOI form |
+| `MCL_Park_Adoption_Guidelines_final.pdf` | Official Park Adoption Guidelines PDF (365 KB), linked for View/Download inside the EOI form |
 | `Park_list_11-12-2026.xlsx` | Current source spreadsheet `parks_data.json` is built from (blocked from HTTP serving via `_redirects`) |
 | `_MCL_PARKS_DATA.xlsx` | Legacy source spreadsheet (blocked from HTTP serving via `_redirects`) |
 | `tools/` | Python utilities: `build_parks_data.py` (XLSX → JSON converter), `build-hero.py`, `optimize-images.py` |
