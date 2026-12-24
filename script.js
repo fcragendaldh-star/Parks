@@ -285,7 +285,7 @@
       "<h3>The municipal register could not be loaded</h3>" +
       "<p>The dataset <code>parks_data.json</code> did not load. Please reload the " +
       "page. If the problem persists, contact the Municipal Corporation on " +
-      '<a href="tel:+919086791867">90867-91867</a>.</p>' +
+      '<a href="tel:+919877434668">98774-34668</a>.</p>' +
       "</div>";
   }
 
@@ -2336,7 +2336,7 @@
       "<strong>Unable to submit your application right now.</strong> " +
       "We apologise for the inconvenience. Please check your internet connection and click Submit to try again. " +
       "Your details have been kept intact. If the problem continues, call the helpline on " +
-      '<a href="tel:+919086791867" style="color:#7f1d1d;font-weight:700;">90867-91867</a>.';
+      '<a href="tel:+919877434668" style="color:#7f1d1d;font-weight:700;">98774-34668</a>.';
     if (els.submitBtn && els.submitBtn.parentNode) {
       els.submitBtn.parentNode.insertBefore(errBox, els.submitBtn);
       errBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
